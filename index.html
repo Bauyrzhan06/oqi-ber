@@ -267,9 +267,10 @@ const WORDS = [
   {id:'mysyq', w:'мысық', pic:'🐈', lvl:2, act:'walk',   s:'{Мысық} сүт ішеді.'},
   {id:'balyq', w:'балық', pic:'🐟', lvl:2, act:'swim',   fx:'drops', s:'{Балық} суда жүзеді.'},
 ];
-/* Recorded audio, once a narrator records it: map text -> file, e.g. {'ай':'audio/words/ai.mp3', 'қ':'audio/letters/q.mp3'}.
-   Anything missing here falls back to the device's speech synthesis. */
+/* Recorded audio: text -> file. Filled at start from audio/manifest.json (made by tools/make_audio.py).
+   A narrator's recording can replace any file under the same name. Anything missing falls back to the device's speech synthesis. */
 const AUDIO = {};
+let AUDIO_VOICE = '';
 const PRAISE = ['Жарайсың!','Керемет!','Тамаша!','Бәрекелді!'];
 const VOWELS = new Set([...'аәеёиіоөуұүыэюя']);
 const CARD_COLORS = ['var(--cream-hi)','var(--sand)','#F6D3C2','#CDE7DF'];
@@ -439,7 +440,36 @@ function forVoice(t){ /* 1:1 char map keeps word boundaries in place */
   if(V.mode!=='ru') return t;
   return t.replace(/[әғқңөұүһіӘҒҚҢӨҰҮҺІ]/g, ch=>{ const l=ch.toLowerCase(), r=RU[l]; return ch===l ? r : r.toUpperCase(); });
 }
-function playClip(url){ return new Promise(res=>{ try{ const a=new Audio(url); a.onended=()=>res(true); a.onerror=()=>res(false); a.play().catch(()=>res(false)); }catch(e){ res(false); } }); }
+/* Clips are decoded once, trimmed of leading/trailing silence, and played through Web Audio for low latency. */
+const CLIPS = new Map();
+function loadClip(url){
+  if(CLIPS.has(url)) return CLIPS.get(url);
+  const p=(async()=>{
+    const c=ac(); if(!c) return null;
+    const r=await fetch(url); if(!r.ok) return null;
+    const b=await c.decodeAudioData(await r.arrayBuffer());
+    const d=b.getChannelData(0), th=.006; let s=0, e=d.length-1;
+    while(s<e && Math.abs(d[s])<th) s++;
+    while(e>s && Math.abs(d[e])<th) e--;
+    const pad=Math.floor(b.sampleRate*.06), a=Math.max(0,s-pad), z=Math.min(d.length,e+pad);
+    return {buf:b, start:a/b.sampleRate, dur:(z-a)/b.sampleRate};
+  })().catch(()=>null);
+  CLIPS.set(url,p); return p;
+}
+const clipFor = text => AUDIO[text.toLowerCase()];
+function preload(texts){ texts.forEach(t=>{ const u=clipFor(t); if(u) loadClip(u); }); }
+let curSrc=null;
+async function playClip(url){
+  const clip=await loadClip(url); const c=ac(); if(!clip||!c) return false;
+  try{ if(hasTTS) speechSynthesis.cancel(); }catch(e){}
+  try{ curSrc&&curSrc.stop(); }catch(e){}
+  return new Promise(res=>{
+    const src=c.createBufferSource(); src.buffer=clip.buf; src.connect(c.destination);
+    let done=false; const fin=()=>{ if(!done){ done=true; res(true); } };
+    src.onended=fin; setTimeout(fin, clip.dur*1000+400);
+    src.start(0, clip.start, clip.dur); curSrc=src;
+  });
+}
 function tts(text, {rate=.85, onBoundary}={}){
   return new Promise(res=>{
     const est = 450 + text.length*110/rate;
@@ -454,7 +484,7 @@ function tts(text, {rate=.85, onBoundary}={}){
   });
 }
 async function speak(text, opts={}){
-  const clip = AUDIO[text.toLowerCase()];
+  const clip = clipFor(text);
   if(clip && await playClip(clip)) return;
   return tts(text, opts);
 }
@@ -490,6 +520,7 @@ function startWord(i){
   idx=i; cur=WORDS[i];
   $('#home').hidden=true; $('#play').hidden=false;
   $('#count').textContent = `${i+1}/${WORDS.length}`;
+  preload([cur.w, ...cur.w, cur.s.replace(/[{}]/g,''), ...PRAISE, 'Тыңда!', 'Әріптерді орнына қой', 'Сөзді сөйлемге апар']);
   tickScenes();
   buildPhase();
 }
@@ -514,7 +545,7 @@ async function buildPhase(){
   await wait(200);
   tiles.forEach((t,k)=>setTimeout(()=>{ if(my!==seq) return; t.placed.tile=null; t.placed=null; t.x=t.hx; t.y=t.hy; pos(t); t.el.classList.add('idle'); sfx.pop(); }, k*110));
   await wait(tiles.length*110+450); if(my!==seq) return;
-  busy=false; say('Әріптерді орнына қой'); resetHint();
+  busy=false; say('Әріптерді орнына қой'); speak('Әріптерді орнына қой'); resetHint();
 }
 function layout(rescatter){
   const W=stage.clientWidth, H=stage.clientHeight, n=slots.length;
@@ -637,7 +668,7 @@ function particles(kind){
 let sent=null, cdrag=null;
 function sentencePhase(){
   seq++; phase='sent'; busy=false; clearHint(); setSteps(2); nextBtn.hidden=true;
-  say('Сөзді сөйлемге апар');
+  say('Сөзді сөйлемге апар'); speak('Сөзді сөйлемге апар');
   const toks=cur.s.split(' '), ti=toks.findIndex(x=>x.includes('{'));
   const m=toks[ti].match(/^(.*)\{(.+?)\}(.*)$/), target=m[2], cap=target[0]!==target[0].toLowerCase();
   const fmt=w=>cap ? w[0].toUpperCase()+w.slice(1) : w;
@@ -702,6 +733,12 @@ stage.addEventListener('keydown', e=>{ if(e.key==='Enter'&&e.target.classList.co
 async function readSentence(){
   const els=[...stage.querySelectorAll('.tok,.blank')], hl=i=>els.forEach((el,k)=>el.classList.toggle('on',k===i));
   let gotBoundary=false, timers=[];
+  const url=clipFor(sent.spoken), clip=url && await loadClip(url);
+  if(clip){ /* recorded clip: spread the highlight over its real length, by word length */
+    const total=sent.ranges.reduce((n,r)=>n+(r.end-r.start)+1,0); let t=0;
+    sent.ranges.forEach((r,i)=>{ timers.push(setTimeout(()=>hl(i), t)); t+=clip.dur*1000*((r.end-r.start)+1)/total; });
+    await playClip(url); timers.forEach(clearTimeout); hl(-1); return;
+  }
   const onBoundary=ev=>{ if(ev.name&&ev.name!=='word') return; gotBoundary=true; timers.forEach(clearTimeout);
     const i=sent.ranges.findIndex(r=>ev.charIndex>=r.start&&ev.charIndex<r.end); if(i>=0) hl(i); };
   const fallback=setTimeout(()=>{ if(gotBoundary) return; let t=0;
@@ -743,6 +780,7 @@ function renderVoiceUI(){
     none:['warn', hasTTS ? 'Голоса синтеза речи не найдены. Игра работает, но без озвучки слов.' : 'Браузер не поддерживает синтез речи. Игра работает без озвучки слов.'],
   }[V.mode];
   st.className='voice-status '+msg[0]; st.textContent=msg[1];
+  if(AUDIO_VOICE){ st.className='voice-status ok'; st.textContent=`Слова, буквы и предложения звучат из готовых записей (${Object.keys(AUDIO).length} шт., голос ${AUDIO_VOICE}). Голос ниже нужен только для того, чего нет в записях.`; }
   const vs=hasTTS?speechSynthesis.getVoices():[];
   const rank=v=>/^kk/i.test(v.lang)?0:/^ru/i.test(v.lang)?1:/^(tr|uz|ky|az)/i.test(v.lang)?2:3;
   sel.innerHTML = vs.length ? [...vs].sort((a,b)=>rank(a)-rank(b)||a.lang.localeCompare(b.lang)).map(v=>`<option value="${v.voiceURI.replace(/"/g,'&quot;')}" ${V.voice===v?'selected':''}>${v.name} (${v.lang})</option>`).join('') : '<option>Нет доступных голосов</option>';
@@ -763,6 +801,11 @@ let rz; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ ti
 function start(data){
   setupOrnaments(); drawBota($('#botaPlay canvas'), 52);
   load(); pickVoice(); renderHome();
+  fetch('audio/manifest.json').then(r=>r.ok?r.json():null).then(m=>{
+    if(!m||!m.clips) return;
+    Object.assign(AUDIO, m.clips); AUDIO_VOICE=(m.voice||'').replace(/^kk-KZ-|Neural$/g,'');
+    renderVoiceUI(); if(cur) startWord(idx);
+  }).catch(()=>{});
   if(data&&data.screen==='play'&&data.id){ const i=WORDS.findIndex(w=>w.id===data.id); if(i>=0) startWord(i); }
 }
 const hot=window.claude?.hot;
