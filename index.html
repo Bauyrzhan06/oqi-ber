@@ -60,6 +60,7 @@ button.px:active{transform:translateY(var(--px))}
 .hero .sub{display:inline-block;margin:.6em 0 1em;font-size:1.3rem;font-weight:800;color:var(--ink);background:var(--cream-hi);padding:.05em .45em}
 .level h2{font-family:var(--f-pixel);font-weight:400;font-size:.95rem;margin:24px 0 16px;display:flex;gap:.8em;align-items:baseline;flex-wrap:wrap;color:var(--brown)}
 .level h2 span{font-family:var(--f-ui);font-size:1.15rem;color:var(--muted);font-weight:800}
+.level h2 .cat-count{margin-left:auto;color:var(--turq)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 16px;padding-inline:4px}
 .card{position:relative;background:var(--bgc,var(--cream-hi));padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .06s}
 .card img{width:52px;height:52px}
@@ -83,6 +84,7 @@ button.px:active{transform:translateY(var(--px))}
 .slots{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:calc(var(--f)*.03)}
 .slot,.tile{font-family:var(--f-read);font-weight:900;font-size:var(--f);line-height:1.1}
 .slot{color:rgba(80,90,98,.38);padding:0 .02em;transition:color .2s,transform .2s;cursor:pointer}
+.slots .gap{width:calc(var(--f)*.32);flex:none}
 .slot.hot{color:rgba(255,243,218,.95);transform:scale(1.08)}
 .slot.hint{animation:ghostPulse 1s ease-in-out infinite}
 .slot.ping{animation:jelly .5s ease-out}
@@ -205,8 +207,7 @@ dialog::backdrop{background:rgba(59,29,14,.55)}
     </div>
   </header>
   <div class="band orn" aria-hidden="true"></div>
-  <section class="level"><h2>1-ДЕҢГЕЙ <span>қысқа сөздер</span></h2><div class="grid" id="lvl1"></div></section>
-  <section class="level"><h2>2-ДЕҢГЕЙ <span>ұзынырақ сөздер</span></h2><div class="grid" id="lvl2"></div></section>
+  <div id="cats"></div>
   <footer class="home-foot">
     <span id="progressText"></span>
     <button id="parentBtn" class="btn ghost px">Ата-анаға · для родителей</button>
@@ -253,27 +254,69 @@ dialog::backdrop{background:rgba(59,29,14,.55)}
 <script>
 /* ===== CONTENT: edit words here. {braces} mark the word inside the sentence.
    act = how the picture acts out the word; fx = optional particles (snow, drops, steam, stars). ===== */
+/* Categories, in the order shown on the home screen. */
+const CATS = [
+  {id:'animals', kk:'Жануарлар',     ru:'животные'},
+  {id:'family',  kk:'Отбасы',        ru:'люди и семья'},
+  {id:'numbers', kk:'Сандар 1–20',   ru:'числа'},
+  {id:'nature',  kk:'Табиғат',       ru:'природа'},
+  {id:'home',    kk:'Үй мен тағам',  ru:'дом и еда'},
+];
 const WORDS = [
-  {id:'ai',    w:'ай',    pic:'🌙', lvl:1, act:'glow',   fx:'stars', s:'Аспанда {ай} жарқырайды.'},
-  {id:'su',    w:'су',    pic:'💧', lvl:1, act:'bounce', fx:'drops', s:'Мен {су} ішемін.'},
-  {id:'it',    w:'ит',    pic:'🐕', lvl:1, act:'bounce', s:'{Ит} үреді.'},
-  {id:'at',    w:'ат',    pic:'🐎', lvl:1, act:'walk',   s:'{Ат} шауып келеді.'},
-  {id:'ui',    w:'үй',    pic:'🏠', lvl:1, act:'grow',   s:'Біздің {үй} үлкен.'},
-  {id:'ayu',   w:'аю',    pic:'🐻', lvl:1, act:'wobble', s:'Орманда {аю} тұрады.'},
-  {id:'kun',   w:'күн',   pic:'☀️', lvl:1, act:'spin',   s:'{Күн} жарқырап тұр.'},
-  {id:'qar',   w:'қар',   pic:'❄️', lvl:1, act:'spin',   fx:'snow',  s:'Қыста {қар} жауады.'},
-  {id:'qus',   w:'құс',   pic:'🐦', lvl:1, act:'fly',    s:'{Құс} ұшады.'},
-  {id:'gul',   w:'гүл',   pic:'🌷', lvl:1, act:'grow',   s:'Бақшада {гүл} өседі.'},
-  {id:'nan',   w:'нан',   pic:'🍞', lvl:1, act:'wobble', s:'{Нан} дәмді.'},
-  {id:'dop',   w:'доп',   pic:'⚽', lvl:1, act:'bounce', s:'Бала {доп} ойнайды.'},
-  {id:'shai',  w:'шай',   pic:'🍵', lvl:1, act:'wobble', fx:'steam', s:'Әжем {шай} құяды.'},
-  {id:'qoi',   w:'қой',   pic:'🐑', lvl:1, act:'walk',   s:'{Қой} шөп жейді.'},
-  {id:'alma',  w:'алма',  pic:'🍎', lvl:2, act:'bounce', s:'Мен {алма} жеймін.'},
-  {id:'bala',  w:'бала',  pic:'🧒', lvl:2, act:'bounce', s:'{Бала} күледі.'},
-  {id:'tuie',  w:'түйе',  pic:'🐫', lvl:2, act:'walk',   s:'{Түйе} шөлде жүреді.'},
-  {id:'siyr',  w:'сиыр',  pic:'🐄', lvl:2, act:'wobble', s:'{Сиыр} сүт береді.'},
-  {id:'mysyq', w:'мысық', pic:'🐈', lvl:2, act:'walk',   s:'{Мысық} сүт ішеді.'},
-  {id:'balyq', w:'балық', pic:'🐟', lvl:2, act:'swim',   fx:'drops', s:'{Балық} суда жүзеді.'},
+  /* жануарлар */
+  {id:'it',    w:'ит',    cat:'animals', pic:'🐕', act:'bounce', s:'{Ит} үреді.'},
+  {id:'at',    w:'ат',    cat:'animals', pic:'🐎', act:'walk',   s:'{Ат} шауып келеді.'},
+  {id:'ayu',   w:'аю',    cat:'animals', pic:'🐻', act:'wobble', s:'Орманда {аю} тұрады.'},
+  {id:'qus',   w:'құс',   cat:'animals', pic:'🐦', act:'fly',    s:'{Құс} ұшады.'},
+  {id:'qoi',   w:'қой',   cat:'animals', pic:'🐑', act:'walk',   s:'{Қой} шөп жейді.'},
+  {id:'tuie',  w:'түйе',  cat:'animals', pic:'🐫', act:'walk',   s:'{Түйе} шөлде жүреді.'},
+  {id:'siyr',  w:'сиыр',  cat:'animals', pic:'🐄', act:'wobble', s:'{Сиыр} сүт береді.'},
+  {id:'mysyq', w:'мысық', cat:'animals', pic:'🐈', act:'walk',   s:'{Мысық} сүт ішеді.'},
+  {id:'balyq', w:'балық', cat:'animals', pic:'🐟', act:'swim',   fx:'drops', s:'{Балық} суда жүзеді.'},
+  /* отбасы */
+  {id:'ana',   w:'ана',   cat:'family',  pic:'👩', act:'bounce', s:'{Ана} ас әзірлейді.'},
+  {id:'ake',   w:'әке',   cat:'family',  pic:'👨', act:'bounce', s:'{Әке} жұмысқа барады.'},
+  {id:'ata',   w:'ата',   cat:'family',  pic:'👴', act:'wobble', s:'{Ата} домбыра тартады.'},
+  {id:'azhe',  w:'әже',   cat:'family',  pic:'👵', act:'wobble', s:'{Әже} бауырсақ пісіреді.'},
+  {id:'aga',   w:'аға',   cat:'family',  pic:'👦', act:'bounce', s:'{Аға} кітап оқиды.'},
+  {id:'apke',  w:'әпке',  cat:'family',  pic:'👧', act:'bounce', s:'{Әпке} ән айтады.'},
+  {id:'ini',   w:'іні',   cat:'family',  pic:'👦', act:'bounce', s:'{Іні} доп ойнайды.'},
+  {id:'bala',  w:'бала',  cat:'family',  pic:'🧒', act:'bounce', s:'{Бала} күледі.'},
+  {id:'qyz',   w:'қыз',   cat:'family',  pic:'👧', act:'grow',   s:'{Қыз} гүл жинайды.'},
+  {id:'ul',    w:'ұл',    cat:'family',  pic:'👦', act:'bounce', s:'{Ұл} атқа мінеді.'},
+  /* сандар */
+  {id:'n1',  w:'бір',      cat:'numbers', pic:'1️⃣', act:'grow', s:'Менде {бір} алма бар.'},
+  {id:'n2',  w:'екі',      cat:'numbers', pic:'2️⃣', act:'grow', s:'Үйде {екі} мысық бар.'},
+  {id:'n3',  w:'үш',       cat:'numbers', pic:'3️⃣', act:'grow', s:'Аспанда {үш} құс ұшады.'},
+  {id:'n4',  w:'төрт',     cat:'numbers', pic:'4️⃣', act:'grow', s:'Бақшада {төрт} гүл өседі.'},
+  {id:'n5',  w:'бес',      cat:'numbers', pic:'5️⃣', act:'grow', s:'Қолымда {бес} саусақ бар.'},
+  {id:'n6',  w:'алты',     cat:'numbers', pic:'6️⃣', act:'grow', s:'Суда {алты} балық жүзеді.'},
+  {id:'n7',  w:'жеті',     cat:'numbers', pic:'7️⃣', act:'grow', s:'Аптада {жеті} күн бар.'},
+  {id:'n8',  w:'сегіз',    cat:'numbers', pic:'8️⃣', act:'grow', s:'Менде {сегіз} доп бар.'},
+  {id:'n9',  w:'тоғыз',    cat:'numbers', pic:'9️⃣', act:'grow', s:'Қорада {тоғыз} қой бар.'},
+  {id:'n10', w:'он',       cat:'numbers', pic:'🔟', act:'grow', s:'Менің {он} саусағым бар.'},
+  {id:'n11', w:'он бір',   cat:'numbers', pic:'🔢', act:'grow', s:'Сыныпта {он бір} бала бар.'},
+  {id:'n12', w:'он екі',   cat:'numbers', pic:'🔢', act:'grow', s:'Бір жылда {он екі} ай бар.'},
+  {id:'n13', w:'он үш',    cat:'numbers', pic:'🔢', act:'grow', s:'Себетте {он үш} алма бар.'},
+  {id:'n14', w:'он төрт',  cat:'numbers', pic:'🔢', act:'grow', s:'Көлде {он төрт} балық бар.'},
+  {id:'n15', w:'он бес',   cat:'numbers', pic:'🔢', act:'grow', s:'Ағамның жасы {он бес}.'},
+  {id:'n16', w:'он алты',  cat:'numbers', pic:'🔢', act:'grow', s:'Кітапта {он алты} бет бар.'},
+  {id:'n17', w:'он жеті',  cat:'numbers', pic:'🔢', act:'grow', s:'Далада {он жеті} жылқы бар.'},
+  {id:'n18', w:'он сегіз', cat:'numbers', pic:'🔢', act:'grow', s:'Әпкемнің жасы {он сегіз}.'},
+  {id:'n19', w:'он тоғыз', cat:'numbers', pic:'🔢', act:'grow', s:'Ағашта {он тоғыз} құс отыр.'},
+  {id:'n20', w:'жиырма',   cat:'numbers', pic:'🔢', act:'grow', s:'Сыныпта {жиырма} бала бар.'},
+  /* табиғат */
+  {id:'ai',    w:'ай',    cat:'nature',  pic:'🌙', act:'glow',   fx:'stars', s:'Аспанда {ай} жарқырайды.'},
+  {id:'kun',   w:'күн',   cat:'nature',  pic:'☀️', act:'spin',   s:'{Күн} жарқырап тұр.'},
+  {id:'qar',   w:'қар',   cat:'nature',  pic:'❄️', act:'spin',   fx:'snow',  s:'Қыста {қар} жауады.'},
+  {id:'su',    w:'су',    cat:'nature',  pic:'💧', act:'bounce', fx:'drops', s:'Мен {су} ішемін.'},
+  {id:'gul',   w:'гүл',   cat:'nature',  pic:'🌷', act:'grow',   s:'Бақшада {гүл} өседі.'},
+  /* үй мен тағам */
+  {id:'ui',    w:'үй',    cat:'home',    pic:'🏠', act:'grow',   s:'Біздің {үй} үлкен.'},
+  {id:'nan',   w:'нан',   cat:'home',    pic:'🍞', act:'wobble', s:'{Нан} дәмді.'},
+  {id:'dop',   w:'доп',   cat:'home',    pic:'⚽', act:'bounce', s:'Бала {доп} ойнайды.'},
+  {id:'shai',  w:'шай',   cat:'home',    pic:'🍵', act:'wobble', fx:'steam', s:'Әжем {шай} құяды.'},
+  {id:'alma',  w:'алма',  cat:'home',    pic:'🍎', act:'bounce', s:'Мен {алма} жеймін.'},
 ];
 /* Recorded audio: text -> file. Filled at start from audio/manifest.json (made by tools/make_audio.py).
    A narrator's recording can replace any file under the same name. Anything missing falls back to the device's speech synthesis. */
@@ -512,15 +555,17 @@ function setSteps(n){ $('#st1').className='step px '+(n===1?'on':'done'); $('#st
 
 /* ===== home ===== */
 function renderHome(){
-  [1,2].forEach(l=>{
-    $('#lvl'+l).innerHTML = WORDS.map((w,i)=>w.lvl!==l?'':
-      `<button class="card px ${store.done[w.id]?'done':''}" style="--bgc:${CARD_COLORS[i%CARD_COLORS.length]}" data-i="${i}" aria-label="${w.w}"><img class="star pixelated" src="${STAR_URL}" alt="">${wordImg(w)}<span class="w">${w.w}</span></button>`).join('');
-  });
+  $('#cats').innerHTML = CATS.map(c=>{
+    const list=WORDS.map((w,i)=>({w,i})).filter(x=>x.w.cat===c.id), done=list.filter(x=>store.done[x.w.id]).length;
+    return `<section class="level" id="cat-${c.id}"><h2>${c.kk.toUpperCase()} <span>${c.ru}</span><span class="cat-count">${done}/${list.length}</span></h2><div class="grid">`+
+      list.map(({w,i},k)=>`<button class="card px ${store.done[w.id]?'done':''}" style="--bgc:${CARD_COLORS[k%CARD_COLORS.length]}" data-i="${i}" aria-label="${w.w}"><img class="star pixelated" src="${STAR_URL}" alt="">${wordImg(w)}<span class="w">${w.w}</span></button>`).join('')+
+      `</div></section>`;
+  }).join('');
   const n = WORDS.filter(w=>store.done[w.id]).length;
   $('#progressText').textContent = `Оқылды: ${n} / ${WORDS.length}`;
   requestAnimationFrame(tickScenes);
 }
-document.querySelectorAll('.grid').forEach(g=>g.addEventListener('click',e=>{ const c=e.target.closest('.card'); if(c) startWord(+c.dataset.i); }));
+$('#cats').addEventListener('click',e=>{ const c=e.target.closest('.card'); if(c) startWord(+c.dataset.i); });
 $('#playBtn').onclick = ()=>{ const i=WORDS.findIndex(w=>!store.done[w.id]); startWord(i<0 ? Math.random()*WORDS.length|0 : i); };
 function showHome(){ seq++; clearHint(); if(hasTTS) try{speechSynthesis.cancel()}catch(e){} phase='home'; $('#play').hidden=true; $('#home').hidden=false; renderHome(); }
 $('#homeBtn').onclick = showHome;
@@ -537,11 +582,11 @@ function startWord(i){
 async function buildPhase(){
   const my=++seq; phase='build'; busy=true; setSteps(1); nextBtn.hidden=true; clearHint();
   say('Тыңда!');
-  const letters=[...cur.w], cls=c=>VOWELS.has(c)?'v':'c';
+  const chars=[...cur.w], letters=chars.filter(c=>c!==' '), cls=c=>VOWELS.has(c)?'v':'c';
   stage.className='stage';
   stage.innerHTML =
     `<div class="reveal px" id="reveal" aria-hidden="true">${wordImg(cur,'act')}</div>`+
-    `<div class="slots" id="slots">${letters.map(c=>`<span class="slot" data-ch="${c}">${c}</span>`).join('')}</div>`+
+    `<div class="slots" id="slots">${chars.map(c=>c===' ' ? '<span class="gap"></span>' : `<span class="slot" data-ch="${c}">${c}</span>`).join('')}</div>`+
     letters.map((c,k)=>`<button class="tile ${cls(c)}" style="--dl:${(k*.37).toFixed(2)}s" data-ch="${c}" aria-label="${c}"><span>${c}</span></button>`).join('');
   slots=[...stage.querySelectorAll('.slot')].map(el=>({el,ch:el.dataset.ch,tile:null,x:0,y:0,w:0,h:0}));
   tiles=[...stage.querySelectorAll('.tile')].map(el=>({el,ch:el.dataset.ch,placed:null,x:0,y:0,hx:0,hy:0,w:0,h:0,rot:0}));
@@ -562,7 +607,7 @@ function layout(rescatter){
   /* letter size: as big as fits, word must stay on one line */
   let F=Math.round(Math.min(150, H/4.2));
   stage.style.setProperty('--f', F+'px');
-  const rowW=()=>slots.reduce((n,s)=>n+s.el.offsetWidth,0)+parseFloat(getComputedStyle(sl).columnGap||0)*(slots.length-1);
+  const rowW=()=>[...sl.children].reduce((n,el)=>n+el.offsetWidth,0)+parseFloat(getComputedStyle(sl).columnGap||0)*(sl.children.length-1);
   if(rowW() > W-28){ F=Math.floor(F*(W-28)/rowW()); stage.style.setProperty('--f', F+'px'); }
   T=F;
   const sTop=Math.round(H*.5 - sl.offsetHeight/2); sl.style.top=sTop+'px';
@@ -693,21 +738,23 @@ let sent=null, cdrag=null;
 function sentencePhase(){
   seq++; phase='sent'; busy=false; clearHint(); setSteps(2); nextBtn.hidden=true;
   say('Сөзді сөйлемге апар'); speak('Сөзді сөйлемге апар');
-  const toks=cur.s.split(' '), ti=toks.findIndex(x=>x.includes('{'));
-  const m=toks[ti].match(/^(.*)\{(.+?)\}(.*)$/), target=m[2], cap=target[0]!==target[0].toLowerCase();
+  /* split around {target} so a two-word number like "он бір" stays one piece; punctuation sticks to its word */
+  const m=cur.s.match(/^(.*?)\{(.+?)\}(\S*)(.*)$/), target=m[2], cap=target[0]!==target[0].toLowerCase();
+  const toks=[...m[1].split(' ').filter(Boolean).map(t=>({t})), {t:target, tail:m[3], target:true}, ...m[4].split(' ').filter(Boolean).map(t=>({t}))];
   const fmt=w=>cap ? w[0].toUpperCase()+w.slice(1) : w;
-  const choices=shuffle([target, ...shuffle(WORDS.filter(x=>x.id!==cur.id)).slice(0,2).map(x=>fmt(x.w))]);
+  const same=WORDS.filter(x=>x.id!==cur.id && x.cat===cur.cat), pool=same.length>=2 ? same : WORDS.filter(x=>x.id!==cur.id);
+  const choices=shuffle([target, ...shuffle(pool).slice(0,2).map(x=>fmt(x.w))]);
   stage.className='stage';
   stage.style.removeProperty('--t');
   stage.innerHTML=`<div class="sent-wrap">
     <div class="sent-pic px" aria-hidden="true">${wordImg(cur)}</div>
-    <p class="sentence px">${toks.map((tk,i)=> i===ti
-      ? `${m[1]}<span class="blank" style="--d:${i*.12}s" data-i="${i}"><span class="tw">${target}</span></span>${m[3]}`
-      : `<span class="tok" style="--d:${i*.12}s" tabindex="0" data-i="${i}">${tk}</span>`).join(' ')}</p>
+    <p class="sentence px">${toks.map((tk,i)=> tk.target
+      ? `<span class="blank" style="--d:${i*.12}s" data-i="${i}"><span class="tw">${target}</span></span>${tk.tail}`
+      : `<span class="tok" style="--d:${i*.12}s" tabindex="0" data-i="${i}">${tk.t}</span>`).join(' ')}</p>
     <div class="choices">${choices.map(c=>`<button class="choice px" data-w="${c}">${c}</button>`).join('')}</div>
   </div>`;
   const spoken=cur.s.replace(/[{}]/g,''); let at=0;
-  const ranges=toks.map(tk=>{ const len=tk.replace(/[{}]/g,'').length, r={start:at,end:at+len}; at+=len+1; return r; });
+  const ranges=toks.map(tk=>{ const word=tk.t+(tk.tail||''), start=spoken.indexOf(word,at), r={start, end:start+word.length}; at=r.end; return r; });
   sent={target, spoken, ranges, filled:false};
 }
 function overBlank(el){
@@ -772,7 +819,10 @@ async function readSentence(){
 }
 function nextWord(){
   if(WORDS.every(w=>store.done[w.id])) return showHome();
-  let i=(idx+1)%WORDS.length; while(store.done[WORDS[i].id]) i=(i+1)%WORDS.length;
+  /* stay in the same category while it has unread words */
+  let i=WORDS.findIndex((w,k)=>k>idx && w.cat===cur.cat && !store.done[w.id]);
+  if(i<0) i=WORDS.findIndex(w=>w.cat===cur.cat && !store.done[w.id]);
+  if(i<0){ i=(idx+1)%WORDS.length; while(store.done[WORDS[i].id]) i=(i+1)%WORDS.length; }
   startWord(i);
 }
 nextBtn.onclick=()=>{ nextBtn.hidden=true; nextAction&&nextAction(); };

@@ -366,6 +366,85 @@ SPRITES = {
 "................"],
 }
 
+# ---------------------------------------------------------------- family portraits
+# One face template; each person adds hair, headwear, beard and clothes colour on top,
+# so the family reads as one set. In a patch a space keeps the pixel below, 'h' is hair colour.
+FACE = [
+"................",
+"................",
+"................",
+"................",
+"...KKKKKKKKKK...",
+"..KffffffffffK..",
+"..KffffffffffK..",
+"..KffKffffKffK..",
+"..KffKffffKffK..",
+"..KPffffffffPK..",
+"..KffffKKffffK..",
+"...KffffffffK...",
+"....KKKKKKKK....",
+"...KXXXXXXXXK...",
+"..KXXXXXXXXXXK..",
+"..KKKKKKKKKKKK.."]
+SHORT_HAIR = {2: "    KKKKKKKK    ", 3: "   KhhhhhhhhK   ", 4: "  KhhhhhhhhhhK  ", 5: "   hh      hh   "}
+LONG_HAIR = {**SHORT_HAIR, **{r: "Kh            hK" for r in range(5, 15)},
+             11: "Khh          hhK", 12: "Khhh        hhhK", 13: "Khh          hhK", 15: "KK            KK"}
+def takiya(main, dot):
+    return {1: f"     KKKKKK     ", 2: f"    K{main*6}K    ", 3: f"   K{main}{dot}{main*2}{dot}{main*2}{dot}K   ", 4: "   KKKKKKKKKK   "}
+SCARF = {1: "     KKKKKK     ", 2: "   KKWWWWWWKK   ", 3: "  KWWWYWWYWWWK  ", 4: " KWWWWWWWWWWWWK ",
+         **{r: " KW          WK " for r in range(5, 11)}, 11: " KWW        WWK ", 12: "  KWWKKKKKKWWK  "}
+BEARD = {6: "    WW    WW    ", 10: "  KWWWWKKWWWWK  ", 11: "   KWWWWWWWWK   ", 12: "   KWWWWWWWWK   ", 13: "    KWWWWWWK    ", 14: "     KWWWWK     "}
+MUSTACHE = {10: "     NNKKNN     "}
+UKI = {0: "           KWK  ", 1: "           KWK  ", 2: "            Y   "}   # үкі, the owl feather on a girl's тақия
+EARRINGS = {10: " Y            Y "}
+
+def portrait(clothes, *patches, hair='N'):
+    rows = [list(r.replace('X', clothes)) for r in FACE]
+    for p in patches:
+        for y, line in p.items():
+            for x, c in enumerate(line):
+                if c != ' ':
+                    rows[y][x] = hair if c == 'h' else c
+    return [''.join(r) for r in rows]
+
+SPRITES.update({
+    'ana':  portrait('R', LONG_HAIR, EARRINGS),
+    'ake':  portrait('B', SHORT_HAIR, MUSTACHE),
+    'ata':  portrait('O', takiya('N', 'W'), BEARD),
+    'azhe': portrait('N', SCARF),
+    'aga':  portrait('G', SHORT_HAIR),
+    'apke': portrait('r', LONG_HAIR),
+    'ini':  portrait('g', SHORT_HAIR, hair='n'),
+    'qyz':  portrait('R', LONG_HAIR, takiya('R', 'Y'), UKI),
+    'ul':   portrait('Y', takiya('B', 'Y')),
+})
+
+# ---------------------------------------------------------------- numbers 1–20
+DIGITS = {
+    '0': ["###", "#.#", "#.#", "#.#", "###"], '1': [".#.", "##.", ".#.", ".#.", "###"],
+    '2': ["###", "..#", "###", "#..", "###"], '3': ["###", "..#", ".##", "..#", "###"],
+    '4': ["#.#", "#.#", "###", "..#", "..#"], '5': ["###", "#..", "###", "..#", "###"],
+    '6': ["###", "#..", "###", "#.#", "###"], '7': ["###", "..#", "..#", ".#.", ".#."],
+    '8': ["###", "#.#", "###", "#.#", "###"], '9': ["###", "#.#", "###", "..#", "###"]}
+
+def number_sprite(n, color):
+    g = [['.'] * 16 for _ in range(16)]
+    text = str(n); xs = [5] if len(text) == 1 else [1, 9]
+    for d, x0 in zip(text, xs):
+        for y, row in enumerate(DIGITS[d]):
+            for x, c in enumerate(row):
+                if c == '#':
+                    for dy in (0, 1):
+                        for dx in (0, 1): g[3 + y * 2 + dy][x0 + x * 2 + dx] = color
+    for y in range(16):          # dark outline around the digits
+        for x in range(16):
+            if g[y][x] == '.' and any(0 <= y + a < 16 and 0 <= x + b < 16 and g[y + a][x + b] == color
+                                      for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0))):
+                g[y][x] = 'K'
+    return [''.join(r) for r in g]
+
+SPRITES.update({f'n{n}': number_sprite(n, 'R' if n <= 10 else 'B') for n in range(1, 21)})
+
 def check():
     for k, rows in SPRITES.items():
         assert len(rows) == 16, (k, len(rows))

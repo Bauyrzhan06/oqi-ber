@@ -57,7 +57,7 @@ async def main():
     a = ap.parse_args()
     words = read_words()
     jobs = []  # (key, spoken text, relative path, rate)
-    letters = sorted({c for _, w, _ in words for c in w})
+    letters = sorted({c for _, w, _ in words for c in w if c != ' '})
     for c in letters:
         jobs.append((c, c if c in VOWELS else LETTER_SAY.get(c, c), f'letters/{slug(c)}.mp3', '-10%'))
     for wid, w, s in words:
