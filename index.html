@@ -331,6 +331,8 @@ function pxEmoji(ch, res=20){
   const url=c.toDataURL(); pxCache.set(k,url); return url;
 }
 const pxImg = (ch,res,cls='') => `<img class="pixelated ${cls}" src="${pxEmoji(ch,res)}" alt="" draggable="false">`;
+/* Word pictures are our own 16x16 pixel art (tools/sprites.py); the emoji is only a fallback if the file is missing. */
+const wordImg = (w,cls='') => `<img class="pixelated ${cls}" src="assets/words/${w.id}.svg" alt="" draggable="false" onerror="this.onerror=null;this.src=pxEmoji('${w.pic}',20)">`;
 
 /* ===== Бота the baby camel, drawn as vector then pixelated ===== */
 const BOTA = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 112">
@@ -504,7 +506,7 @@ function setSteps(n){ $('#st1').className='step px '+(n===1?'on':'done'); $('#st
 function renderHome(){
   [1,2].forEach(l=>{
     $('#lvl'+l).innerHTML = WORDS.map((w,i)=>w.lvl!==l?'':
-      `<button class="card px ${store.done[w.id]?'done':''}" style="--bgc:${CARD_COLORS[i%CARD_COLORS.length]}" data-i="${i}" aria-label="${w.w}"><img class="star pixelated" src="${STAR_URL}" alt="">${pxImg(w.pic,18)}<span class="w">${w.w}</span></button>`).join('');
+      `<button class="card px ${store.done[w.id]?'done':''}" style="--bgc:${CARD_COLORS[i%CARD_COLORS.length]}" data-i="${i}" aria-label="${w.w}"><img class="star pixelated" src="${STAR_URL}" alt="">${wordImg(w)}<span class="w">${w.w}</span></button>`).join('');
   });
   const n = WORDS.filter(w=>store.done[w.id]).length;
   $('#progressText').textContent = `Оқылды: ${n} / ${WORDS.length}`;
@@ -530,7 +532,7 @@ async function buildPhase(){
   const letters=[...cur.w], cls=c=>VOWELS.has(c)?'v':'c';
   stage.className='stage';
   stage.innerHTML =
-    `<div class="reveal px" id="reveal" aria-hidden="true">${pxImg(cur.pic,24,'act')}</div>`+
+    `<div class="reveal px" id="reveal" aria-hidden="true">${wordImg(cur,'act')}</div>`+
     `<div class="slots" id="slots">${letters.map(c=>`<span class="slot" data-ch="${c}"><b>${c}</b></span>`).join('')}</div>`+
     letters.map((c,k)=>`<button class="tile px ${cls(c)}" style="--dl:${(k*.37).toFixed(2)}s" data-ch="${c}" aria-label="${c}"><span>${c}</span></button>`).join('');
   slots=[...stage.querySelectorAll('.slot')].map(el=>({el,ch:el.dataset.ch,tile:null,x:0,y:0}));
@@ -676,7 +678,7 @@ function sentencePhase(){
   stage.className='stage';
   stage.style.removeProperty('--t');
   stage.innerHTML=`<div class="sent-wrap">
-    <div class="sent-pic px" aria-hidden="true">${pxImg(cur.pic,24)}</div>
+    <div class="sent-pic px" aria-hidden="true">${wordImg(cur)}</div>
     <p class="sentence px">${toks.map((tk,i)=> i===ti
       ? `${m[1]}<span class="blank" style="--d:${i*.12}s" data-i="${i}"><span class="tw">${target}</span></span>${m[3]}`
       : `<span class="tok" style="--d:${i*.12}s" tabindex="0" data-i="${i}">${tk}</span>`).join(' ')}</p>

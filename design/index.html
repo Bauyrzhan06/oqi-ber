@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Оқи бер — дизайн</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Handjet:wght@600;800&family=Nunito:wght@900&display=swap">
+<style>
+  body{margin:0;padding:24px 16px;background:#F8E2B8;color:#3B1D0E;font:600 20px Handjet,sans-serif}
+  h1{font:400 20px "Press Start 2P",monospace;margin:0 0 6px}
+  p{margin:0 0 24px;color:#7A5A43}
+  section{margin-bottom:40px}
+  h2{font-size:26px;margin:0 0 10px}
+  .frame{background:#fff3da;box-shadow:0 0 0 4px #5C2E12;overflow:auto}
+  .frame object{display:block;width:100%;height:auto}
+  .words{display:flex;flex-wrap:wrap;gap:12px}
+  .words img{width:64px;height:64px;image-rendering:pixelated;background:#fff3da;box-shadow:0 0 0 3px #5C2E12}
+</style>
+<h1>Оқи бер — дизайн</h1>
+<p>SVG-файлы для Affinity. Их собирает tools/design_kit.py, а здесь они показаны со шрифтами Google Fonts.</p>
+<section><h2>Бота — bota.svg</h2><div class="frame"><object type="image/svg+xml" data="bota.svg"></object></div></section>
+<section><h2>Картинки слов — words-pixel.svg</h2><div class="frame"><object type="image/svg+xml" data="words-pixel.svg"></object></div></section>
+<section><h2>В игре — assets/words/*.svg</h2><div class="words" id="words"></div></section>
+<section><h2>UI-кит — ui-kit.svg</h2><div class="frame"><object type="image/svg+xml" data="ui-kit.svg"></object></div></section>
+<section><h2>Google Play — play-feature-graphic.svg (1024×500)</h2><div class="frame"><object type="image/svg+xml" data="play-feature-graphic.svg"></object></div></section>
+<section><h2>Google Play — play-screenshots.svg</h2><div class="frame"><object type="image/svg+xml" data="play-screenshots.svg"></object></div></section>
+<script>
+  ['ai','su','it','at','ui','ayu','kun','qar','qus','gul','nan','dop','shai','qoi','alma','bala','tuie','siyr','mysyq','balyq']
+    .forEach(id=>{ const i=document.createElement('img'); i.src='../assets/words/'+id+'.svg'; i.alt=id; i.title=id; document.getElementById('words').appendChild(i); });
+  /* SVGs inside <object> do not see the page's fonts, so inject the same font link into each one */
+  document.querySelectorAll('object').forEach(o=>o.addEventListener('load',()=>{
+    const d=o.contentDocument; if(!d) return;
+    const st=d.createElementNS('http://www.w3.org/2000/svg','style');
+    st.textContent='@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Handjet:wght@600;800&family=Nunito:wght@900&display=swap");';
+    d.documentElement.insertBefore(st,d.documentElement.firstChild);
+  }));
+</script>
