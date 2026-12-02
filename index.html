@@ -79,24 +79,28 @@ button.px:active{transform:translateY(var(--px))}
 .board{position:relative;flex:1;min-height:0;--b:var(--brown);--s:rgba(59,29,14,.35);margin:3px 3px 8px}
 .board > canvas{position:absolute;inset:0;width:100%;height:100%}
 .stage{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
-.slots{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:12px}
-.slot{width:var(--t);height:var(--t);display:grid;place-items:center;background:rgba(255,243,218,.45);outline:3px dashed var(--cream-hi);outline-offset:-3px;transition:background .2s,transform .2s}
-.slot b{font-family:var(--f-read);font-weight:900;font-size:calc(var(--t)*.62);color:var(--cream-hi);opacity:.85;line-height:1}
-.slot.hot{background:rgba(255,243,218,.85);transform:scale(1.06)}
-.slot.hint{animation:pulse 1s steps(2) infinite}
-.tile{position:absolute;left:0;top:0;width:var(--t);height:var(--t);display:grid;place-items:center;font-family:var(--f-read);font-weight:900;font-size:calc(var(--t)*.64);line-height:1;color:var(--cream-hi);
-  transition:transform .5s cubic-bezier(.3,1.5,.5,1);touch-action:none;z-index:2;text-shadow:0 3px 0 rgba(0,0,0,.22)}
-.tile.v{background:var(--vowel);--s:var(--vowel-edge);--b:var(--ink)}
-.tile.c{background:var(--cons);--s:var(--cons-edge);--b:var(--ink)}
-.tile::after{content:"";position:absolute;left:5px;top:5px;width:6px;height:6px;background:rgba(255,243,218,.55);box-shadow:6px 0 0 rgba(255,243,218,.3)}
+/* the target word is shown whole in soft grey; children drag the coloured letters onto it */
+.slots{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:calc(var(--f)*.03)}
+.slot,.tile{font-family:var(--f-read);font-weight:900;font-size:var(--f);line-height:1.1}
+.slot{color:rgba(80,90,98,.38);padding:0 .02em;transition:color .2s,transform .2s;cursor:pointer}
+.slot.hot{color:rgba(255,243,218,.95);transform:scale(1.08)}
+.slot.hint{animation:ghostPulse 1s ease-in-out infinite}
+.slot.ping{animation:jelly .5s ease-out}
+.tile{--o:calc(var(--f)*.045);position:absolute;left:0;top:0;display:grid;place-items:center;padding:0;touch-action:none;z-index:2;transform-origin:50% 15%;
+  transition:transform .5s cubic-bezier(.3,1.5,.5,1);
+  text-shadow:var(--o) 0 0 var(--ink),calc(-1*var(--o)) 0 0 var(--ink),0 var(--o) 0 var(--ink),0 calc(-1*var(--o)) 0 var(--ink),
+    var(--o) var(--o) 0 var(--ink),calc(-1*var(--o)) var(--o) 0 var(--ink),var(--o) calc(-1*var(--o)) 0 var(--ink),calc(-1*var(--o)) calc(-1*var(--o)) 0 var(--ink),
+    0 calc(var(--o)*2.6) 0 rgba(59,29,14,.35)}
+.tile.v{color:var(--vowel)} .tile.c{color:var(--cons)}
 .tile.drag{transition:none;z-index:10}
-.tile.drag span{animation:wiggle .5s steps(3) infinite}
-.tile span{display:block;transition:transform .2s steps(3)}
-.tile.glow span{transform:translateY(-26%) scale(1.2)}
-.tile.hint span{animation:wiggle .9s steps(3) infinite}
+.tile span{display:block;transform-origin:50% 90%}
+.tile.jelly span{animation:jelly .55s cubic-bezier(.3,.7,.4,1)}
+.tile.land span{animation:land .45s cubic-bezier(.3,1.6,.5,1)}
+.tile.glow span{animation:hopUp .5s ease-out}
+.tile.hint span{animation:wiggle .9s ease-in-out infinite}
 .tile.shake span{animation:shake .4s steps(4)}
-.tile.idle span{animation:breathe 2.6s steps(4) infinite;animation-delay:var(--dl,0s)}
-.built .slot{outline-color:transparent;background:transparent}
+.tile.idle:not(.jelly):not(.land) span{animation:breathe 2.4s ease-in-out infinite;animation-delay:var(--dl,0s)}
+.built .slot{visibility:hidden}
 .reveal{position:absolute;left:50%;top:8px;transform:translateX(-50%) scale(0);transition:transform .5s steps(6);pointer-events:none;
   width:calc(var(--t)*2.1);height:calc(var(--t)*2.1);display:grid;place-items:center;background:var(--cream-hi);--b:var(--brown);--s:rgba(59,29,14,.35)}
 .reveal.show{transform:translateX(-50%) scale(1)}
@@ -165,7 +169,11 @@ dialog::backdrop{background:rgba(59,29,14,.55)}
 @keyframes cf{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 80px));opacity:0}}
 @keyframes pulse{50%{transform:scale(1.1);background:rgba(255,243,218,.85)}}
 @keyframes wiggle{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
-@keyframes breathe{50%{transform:translateY(-6%)}}
+@keyframes breathe{50%{transform:translateY(-5%) scale(1.03,.98)}}
+@keyframes jelly{0%{transform:scale(1,1)}18%{transform:scale(1.28,.72)}38%{transform:scale(.82,1.22)}58%{transform:scale(1.12,.9)}78%{transform:scale(.96,1.05)}100%{transform:scale(1,1)}}
+@keyframes land{0%{transform:scale(1.35,.65)}45%{transform:scale(.9,1.15)}100%{transform:scale(1,1)}}
+@keyframes hopUp{0%{transform:translateY(0)}35%{transform:translateY(-30%) scale(.9,1.12)}70%{transform:translateY(0) scale(1.15,.85)}100%{transform:none}}
+@keyframes ghostPulse{50%{color:rgba(255,243,218,.95);transform:scale(1.1)}}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 @keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
 @keyframes tokin{from{transform:translateY(-40px);opacity:0}}
@@ -533,10 +541,10 @@ async function buildPhase(){
   stage.className='stage';
   stage.innerHTML =
     `<div class="reveal px" id="reveal" aria-hidden="true">${wordImg(cur,'act')}</div>`+
-    `<div class="slots" id="slots">${letters.map(c=>`<span class="slot" data-ch="${c}"><b>${c}</b></span>`).join('')}</div>`+
-    letters.map((c,k)=>`<button class="tile px ${cls(c)}" style="--dl:${(k*.37).toFixed(2)}s" data-ch="${c}" aria-label="${c}"><span>${c}</span></button>`).join('');
-  slots=[...stage.querySelectorAll('.slot')].map(el=>({el,ch:el.dataset.ch,tile:null,x:0,y:0}));
-  tiles=[...stage.querySelectorAll('.tile')].map(el=>({el,ch:el.dataset.ch,placed:null,x:0,y:0,hx:0,hy:0,rot:0}));
+    `<div class="slots" id="slots">${letters.map(c=>`<span class="slot" data-ch="${c}">${c}</span>`).join('')}</div>`+
+    letters.map((c,k)=>`<button class="tile ${cls(c)}" style="--dl:${(k*.37).toFixed(2)}s" data-ch="${c}" aria-label="${c}"><span>${c}</span></button>`).join('');
+  slots=[...stage.querySelectorAll('.slot')].map(el=>({el,ch:el.dataset.ch,tile:null,x:0,y:0,w:0,h:0}));
+  tiles=[...stage.querySelectorAll('.tile')].map(el=>({el,ch:el.dataset.ch,placed:null,x:0,y:0,hx:0,hy:0,w:0,h:0,rot:0}));
   /* the word first appears whole, is read aloud, then its letters burst out */
   tiles.forEach((t,k)=>{ t.placed=slots[k]; slots[k].tile=t; });
   layout(true);
@@ -545,54 +553,66 @@ async function buildPhase(){
   await speak(cur.w,{rate:.75}); if(my!==seq) return;
   tiles.forEach(t=>t.el.classList.remove('glow'));
   await wait(200);
-  tiles.forEach((t,k)=>setTimeout(()=>{ if(my!==seq) return; t.placed.tile=null; t.placed=null; t.x=t.hx; t.y=t.hy; pos(t); t.el.classList.add('idle'); sfx.pop(); }, k*110));
+  tiles.forEach((t,k)=>setTimeout(()=>{ if(my!==seq) return; t.placed.tile=null; t.placed=null; t.x=t.hx; t.y=t.hy; pos(t); t.el.classList.add('idle'); jelly(t.el); sfx.pop(); }, k*110));
   await wait(tiles.length*110+450); if(my!==seq) return;
   busy=false; say('Әріптерді орнына қой'); speak('Әріптерді орнына қой'); resetHint();
 }
 function layout(rescatter){
-  const W=stage.clientWidth, H=stage.clientHeight, n=slots.length;
-  T = Math.round(Math.max(44, Math.min(90, (W-28-(n-1)*12)/n, H/5)));
-  stage.style.setProperty('--t', T+'px');
-  const sl=$('#slots'); const sTop=Math.round(H*.5 - T/2); sl.style.top=sTop+'px';
-  slots.forEach(s=>{ s.x=sl.offsetLeft+s.el.offsetLeft; s.y=sl.offsetTop+s.el.offsetTop; });
-  const rv=$('#reveal'); if(rv) rv.style.top=Math.max(8, sTop-rv.offsetHeight-14)+'px';
+  const W=stage.clientWidth, H=stage.clientHeight, sl=$('#slots');
+  /* letter size: as big as fits, word must stay on one line */
+  let F=Math.round(Math.min(150, H/4.2));
+  stage.style.setProperty('--f', F+'px');
+  const rowW=()=>slots.reduce((n,s)=>n+s.el.offsetWidth,0)+parseFloat(getComputedStyle(sl).columnGap||0)*(slots.length-1);
+  if(rowW() > W-28){ F=Math.floor(F*(W-28)/rowW()); stage.style.setProperty('--f', F+'px'); }
+  T=F;
+  const sTop=Math.round(H*.5 - sl.offsetHeight/2); sl.style.top=sTop+'px';
+  stage.style.setProperty('--t', Math.round(Math.max(30, Math.min(F*1.4, sTop-20))/2.1)+'px');  /* picture fits above the word */
+  slots.forEach((s,k)=>{ s.x=sl.offsetLeft+s.el.offsetLeft; s.y=sl.offsetTop+s.el.offsetTop; s.w=s.el.offsetWidth; s.h=s.el.offsetHeight;
+    const t=tiles[k]; t.w=s.w; t.h=s.h; t.el.style.width=s.w+'px'; t.el.style.height=s.h+'px'; });
+  const rv=$('#reveal'); if(rv) rv.style.top=Math.max(8, sTop-rv.offsetHeight-10)+'px';
   if(rescatter){
-    const spots=scatter(W,H,sTop,sTop+T);
-    tiles.forEach((t,k)=>{ t.hx=spots[k].x; t.hy=spots[k].y; });
+    const spots=scatter(W,H,sTop,sTop+sl.offsetHeight);
+    tiles.forEach((t,k)=>{ t.hx=Math.min(spots[k].x, W-t.w-8); t.hy=spots[k].y; });
   }
   tiles.forEach(t=>{ if(t.placed){t.x=t.placed.x;t.y=t.placed.y;} else {t.x=t.hx;t.y=t.hy;} pos(t); });
 }
 function scatter(W,H,sTop,sBot){
-  const pad=14, g=T+18, cells=[];
-  [[pad+6, sTop-T-24],[sBot+26, H-T-pad-8]].forEach(([y0,y1])=>{
+  const cw0=Math.max(...tiles.map(t=>t.w)), ch0=Math.max(...tiles.map(t=>t.h));
+  const pad=12, cells=[];
+  [[pad, sTop-ch0-14],[sBot+14, H-ch0-pad]].forEach(([y0,y1])=>{
     if(y1<y0) return;
-    const bw=W-2*pad, bh=y1-y0+T;
-    const cols=Math.max(1,Math.floor(bw/g)), rows=Math.max(1,Math.floor(bh/g));
+    const bw=W-2*pad, bh=y1-y0+ch0;
+    const cols=Math.max(1,Math.floor(bw/(cw0+14))), rows=Math.max(1,Math.floor(bh/(ch0+6)));
     const cw=bw/cols, rh=bh/rows;
     for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
-      const jx=(cw-T)*.35*(Math.random()*2-1), jy=(rh-T)*.35*(Math.random()*2-1);
-      cells.push({x:pad+c*cw+(cw-T)/2+jx, y:y0+r*rh+(rh-T)/2+jy});
+      const jx=Math.max(0,cw-cw0)*.35*(Math.random()*2-1), jy=Math.max(0,rh-ch0)*.35*(Math.random()*2-1);
+      cells.push({x:pad+c*cw+(cw-cw0)/2+jx, y:y0+r*rh+(rh-ch0)/2+jy});
     }
   });
   const out=shuffle(cells);
-  while(out.length<tiles.length) out.push({x:pad+Math.random()*(W-T-2*pad), y:pad+Math.random()*(H-T-2*pad)});
-  return out.map(p=>({x:Math.round(p.x/3)*3, y:Math.round(p.y/3)*3}));
+  while(out.length<tiles.length) out.push({x:pad+Math.random()*(W-cw0-2*pad), y:pad+Math.random()*(H-ch0-2*pad)});
+  return out.map(p=>({x:Math.round(p.x), y:Math.round(p.y)}));
 }
-function pos(t, scale=1){ t.el.style.transform=`translate(${t.x}px,${t.y}px) scale(${scale})`; }
+function pos(t, scale=1, rot=0){ t.el.style.transform=`translate(${t.x}px,${t.y}px) rotate(${rot.toFixed(1)}deg) scale(${scale})`; }
 const tileOf = el => tiles.find(t=>t.el===el);
+function jelly(el){ el.classList.remove('jelly','land'); void el.offsetWidth; el.classList.add('jelly'); clearTimeout(el._j); el._j=setTimeout(()=>el.classList.remove('jelly'),600); }
+function land(el){ el.classList.remove('jelly','land'); void el.offsetWidth; el.classList.add('land'); clearTimeout(el._j); el._j=setTimeout(()=>el.classList.remove('land'),500); }
 function nearestSlot(t){
-  const cx=t.x+T/2, cy=t.y+T/2; let best=null, bd=T*.85;
-  slots.forEach(s=>{ if(s.tile) return; const d=Math.hypot(s.x+T/2-cx, s.y+T/2-cy); if(d<bd){bd=d;best=s;} });
+  const cx=t.x+t.w/2, cy=t.y+t.h/2; let best=null, bd=Math.max(T*.6, t.w*.9);
+  slots.forEach(s=>{ if(s.tile) return; const d=Math.hypot(s.x+s.w/2-cx, s.y+s.h/2-cy); if(d<bd){bd=d;best=s;} });
   return best;
 }
 stage.addEventListener('pointerdown', e=>{
   if(phase==='sent') return choiceDown(e);
-  const el=e.target.closest('.tile'); if(!el||phase!=='build') return;
+  if(phase!=='build') return;
+  const sl=e.target.closest('.slot');
+  if(sl && !busy){ speak(sl.dataset.ch,{rate:.8}); sl.classList.remove('ping'); void sl.offsetWidth; sl.classList.add('ping'); return; }
+  const el=e.target.closest('.tile'); if(!el) return;
   const t=tileOf(el); if(busy) return;
-  speak(t.ch, {rate:.8});
+  speak(t.ch, {rate:.8}); jelly(el);
   if(t.placed) return;
   e.preventDefault(); el.setPointerCapture(e.pointerId); clearHint();
-  drag={t, id:e.pointerId, sx:e.clientX, sy:e.clientY, ox:t.x, oy:t.y, moved:false, hot:null};
+  drag={t, id:e.pointerId, sx:e.clientX, sy:e.clientY, ox:t.x, oy:t.y, lx:e.clientX, rot:0, moved:false, hot:null};
   el.classList.remove('idle'); el.classList.add('drag'); sfx.pick(); pos(t,1.15);
 });
 stage.addEventListener('pointermove', e=>{
@@ -601,9 +621,11 @@ stage.addEventListener('pointermove', e=>{
   const dx=e.clientX-drag.sx, dy=e.clientY-drag.sy;
   if(Math.hypot(dx,dy)>6) drag.moved=true;
   const t=drag.t;
-  t.x=Math.min(Math.max(drag.ox+dx,0), stage.clientWidth-T);
-  t.y=Math.min(Math.max(drag.oy+dy,0), stage.clientHeight-T);
-  pos(t,1.15);
+  t.x=Math.min(Math.max(drag.ox+dx,0), stage.clientWidth-t.w);
+  t.y=Math.min(Math.max(drag.oy+dy,0), stage.clientHeight-t.h);
+  /* the letter swings like it hangs from the finger: tilt follows horizontal speed */
+  drag.rot=Math.max(-28,Math.min(28, drag.rot*.75 + (e.clientX-drag.lx)*1.6)); drag.lx=e.clientX;
+  pos(t,1.15,drag.rot);
   const s=nearestSlot(t);
   if(s!==drag.hot){ drag.hot?.el.classList.remove('hot'); s?.el.classList.add('hot'); drag.hot=s; }
 });
@@ -614,7 +636,7 @@ function endDrag(e){
   hot?.el.classList.remove('hot'); t.el.classList.remove('drag');
   const s = moved && e.type==='pointerup' ? nearestSlot(t) : null;
   if(s && s.ch===t.ch) return placeTile(t,s);
-  if(s){ sfx.nope(); bota('hmm',700); t.el.classList.remove('shake'); void t.el.offsetWidth; t.el.classList.add('shake'); }
+  if(s){ sfx.nope(); bota('hmm',700); t.el.classList.remove('shake'); void t.el.offsetWidth; t.el.classList.add('shake'); setTimeout(()=>t.el.classList.remove('shake'),450); }
   t.el.classList.add('idle'); t.x=t.hx; t.y=t.hy; pos(t); resetHint();
 }
 stage.addEventListener('pointerup', endDrag);
@@ -627,7 +649,7 @@ stage.addEventListener('click', e=>{ /* keyboard: Enter/Space on a tile puts it 
   const s=slots.find(s=>!s.tile&&s.ch===t.ch); if(s) placeTile(t,s);
 });
 function placeTile(t,s){
-  s.tile=t; t.placed=s; t.x=s.x; t.y=s.y; t.el.classList.remove('idle'); pos(t); sfx.snap(); resetHint();
+  s.tile=t; t.placed=s; t.x=s.x; t.y=s.y; t.el.classList.remove('idle'); pos(t); land(t.el); sfx.snap(); resetHint();
   if(slots.every(s=>s.tile)) setTimeout(wordBuilt, 380);
 }
 function clearHint(){ clearTimeout(hintTimer); stage.querySelectorAll('.hint').forEach(x=>x.classList.remove('hint')); }
