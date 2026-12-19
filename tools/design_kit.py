@@ -15,10 +15,12 @@ import math, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sprites import PALETTE, SPRITES, check
+import content
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DESIGN = os.path.join(ROOT, 'design')
-HTML = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+# The logo grids still live in the old game's script; they move to shared data in a later step.
+HTML = open(os.path.join(ROOT, 'legacy', 'index.html'), encoding='utf-8').read()
 
 INK, BROWN, OCHRE, OCHRE_EDGE = '#3B1D0E', '#5C2E12', '#E9A23B', '#B9741C'
 CREAM, CREAM_HI, SAND, RED, RED_EDGE = '#F8E2B8', '#FFF3DA', '#F2CF8F', '#B5371F', '#7E2312'
@@ -139,7 +141,7 @@ def build_bota():
     save(os.path.join(DESIGN, 'bota.svg'), svg(W, 440, body))
 
 # ---------------------------------------------------------------- word pictures
-WORDS = re.findall(r"\{id:'(\w+)',\s*w:'([^']+)'", HTML)
+WORDS = [(w['id'], w['word']) for w in content.words()]
 
 def build_words():
     for wid, _ in WORDS:

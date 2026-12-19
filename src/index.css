@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+/* Palette from Kazakh ornament, the same values as the --vars in legacy/index.html.
+   Each colour becomes a Tailwind utility: bg-ochre, text-ink, border-brown, ... */
+@theme {
+  --color-ink: #3b1d0e;
+  --color-brown: #5c2e12;
+  --color-brown-hi: #7a4421;
+  --color-muted: #7a5a43;
+  --color-ochre: #e9a23b;
+  --color-ochre-edge: #b9741c;
+  --color-cream: #f8e2b8;
+  --color-cream-hi: #fff3da;
+  --color-sand: #f2cf8f;
+  --color-red: #b5371f;
+  --color-red-edge: #7e2312;
+  --color-turq: #1e8c93;
+  --color-turq-edge: #125e63;
+  --color-good: #3e8e3a;
+  --color-good-edge: #285e25;
+  --color-vowel: #c63d22;
+  --color-vowel-edge: #7e2312;
+  --color-cons: #2367a8;
+  --color-cons-edge: #143f69;
+
+  /* Fonts still come from Google Fonts in index.html; bundling them locally is a later step. */
+  --font-pixel: 'Press Start 2P', 'Handjet', monospace;
+  --font-ui: 'Handjet', 'Press Start 2P', system-ui, sans-serif;
+  --font-read: 'Nunito', system-ui, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-cream text-ink font-ui font-semibold;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Pixel box: notched corners from four border shadows plus a hard drop shadow. */
+@utility px-box {
+  --px: 3px;
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--color-brown),
+    0 var(--px) 0 0 var(--color-brown),
+    calc(-1 * var(--px)) 0 0 0 var(--color-brown),
+    var(--px) 0 0 0 var(--color-brown),
+    0 calc(var(--px) * 2.4) 0 0 rgb(59 29 14 / 0.35);
+}
+
+@utility pixelated {
+  image-rendering: pixelated;
+}

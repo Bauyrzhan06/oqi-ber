@@ -1,0 +1,432 @@
+{
+  "categories": [
+    {
+      "id": "animals",
+      "kk": "Жануарлар",
+      "ru": "животные"
+    },
+    {
+      "id": "family",
+      "kk": "Отбасы",
+      "ru": "люди и семья"
+    },
+    {
+      "id": "numbers",
+      "kk": "Сандар 1–20",
+      "ru": "числа"
+    },
+    {
+      "id": "nature",
+      "kk": "Табиғат",
+      "ru": "природа"
+    },
+    {
+      "id": "home",
+      "kk": "Үй мен тағам",
+      "ru": "дом и еда"
+    }
+  ],
+  "words": [
+    {
+      "id": "it",
+      "word": "ит",
+      "category": "animals",
+      "emoji": "🐕",
+      "act": "bounce",
+      "sentence": "{Ит} үреді."
+    },
+    {
+      "id": "at",
+      "word": "ат",
+      "category": "animals",
+      "emoji": "🐎",
+      "act": "walk",
+      "sentence": "{Ат} шауып келеді."
+    },
+    {
+      "id": "ayu",
+      "word": "аю",
+      "category": "animals",
+      "emoji": "🐻",
+      "act": "wobble",
+      "sentence": "Орманда {аю} тұрады."
+    },
+    {
+      "id": "qus",
+      "word": "құс",
+      "category": "animals",
+      "emoji": "🐦",
+      "act": "fly",
+      "sentence": "{Құс} ұшады."
+    },
+    {
+      "id": "qoi",
+      "word": "қой",
+      "category": "animals",
+      "emoji": "🐑",
+      "act": "walk",
+      "sentence": "{Қой} шөп жейді."
+    },
+    {
+      "id": "tuie",
+      "word": "түйе",
+      "category": "animals",
+      "emoji": "🐫",
+      "act": "walk",
+      "sentence": "{Түйе} шөлде жүреді."
+    },
+    {
+      "id": "siyr",
+      "word": "сиыр",
+      "category": "animals",
+      "emoji": "🐄",
+      "act": "wobble",
+      "sentence": "{Сиыр} сүт береді."
+    },
+    {
+      "id": "mysyq",
+      "word": "мысық",
+      "category": "animals",
+      "emoji": "🐈",
+      "act": "walk",
+      "sentence": "{Мысық} сүт ішеді."
+    },
+    {
+      "id": "balyq",
+      "word": "балық",
+      "category": "animals",
+      "emoji": "🐟",
+      "act": "swim",
+      "fx": "drops",
+      "sentence": "{Балық} суда жүзеді."
+    },
+    {
+      "id": "ana",
+      "word": "ана",
+      "category": "family",
+      "emoji": "👩",
+      "act": "bounce",
+      "sentence": "{Ана} ас әзірлейді."
+    },
+    {
+      "id": "ake",
+      "word": "әке",
+      "category": "family",
+      "emoji": "👨",
+      "act": "bounce",
+      "sentence": "{Әке} жұмысқа барады."
+    },
+    {
+      "id": "ata",
+      "word": "ата",
+      "category": "family",
+      "emoji": "👴",
+      "act": "wobble",
+      "sentence": "{Ата} домбыра тартады."
+    },
+    {
+      "id": "azhe",
+      "word": "әже",
+      "category": "family",
+      "emoji": "👵",
+      "act": "wobble",
+      "sentence": "{Әже} бауырсақ пісіреді."
+    },
+    {
+      "id": "aga",
+      "word": "аға",
+      "category": "family",
+      "emoji": "👦",
+      "act": "bounce",
+      "sentence": "{Аға} кітап оқиды."
+    },
+    {
+      "id": "apke",
+      "word": "әпке",
+      "category": "family",
+      "emoji": "👧",
+      "act": "bounce",
+      "sentence": "{Әпке} ән айтады."
+    },
+    {
+      "id": "ini",
+      "word": "іні",
+      "category": "family",
+      "emoji": "👦",
+      "act": "bounce",
+      "sentence": "{Іні} доп ойнайды."
+    },
+    {
+      "id": "bala",
+      "word": "бала",
+      "category": "family",
+      "emoji": "🧒",
+      "act": "bounce",
+      "sentence": "{Бала} күледі."
+    },
+    {
+      "id": "qyz",
+      "word": "қыз",
+      "category": "family",
+      "emoji": "👧",
+      "act": "grow",
+      "sentence": "{Қыз} гүл жинайды."
+    },
+    {
+      "id": "ul",
+      "word": "ұл",
+      "category": "family",
+      "emoji": "👦",
+      "act": "bounce",
+      "sentence": "{Ұл} атқа мінеді."
+    },
+    {
+      "id": "n1",
+      "word": "бір",
+      "category": "numbers",
+      "emoji": "1️⃣",
+      "act": "grow",
+      "sentence": "Менде {бір} алма бар."
+    },
+    {
+      "id": "n2",
+      "word": "екі",
+      "category": "numbers",
+      "emoji": "2️⃣",
+      "act": "grow",
+      "sentence": "Үйде {екі} мысық бар."
+    },
+    {
+      "id": "n3",
+      "word": "үш",
+      "category": "numbers",
+      "emoji": "3️⃣",
+      "act": "grow",
+      "sentence": "Аспанда {үш} құс ұшады."
+    },
+    {
+      "id": "n4",
+      "word": "төрт",
+      "category": "numbers",
+      "emoji": "4️⃣",
+      "act": "grow",
+      "sentence": "Бақшада {төрт} гүл өседі."
+    },
+    {
+      "id": "n5",
+      "word": "бес",
+      "category": "numbers",
+      "emoji": "5️⃣",
+      "act": "grow",
+      "sentence": "Қолымда {бес} саусақ бар."
+    },
+    {
+      "id": "n6",
+      "word": "алты",
+      "category": "numbers",
+      "emoji": "6️⃣",
+      "act": "grow",
+      "sentence": "Суда {алты} балық жүзеді."
+    },
+    {
+      "id": "n7",
+      "word": "жеті",
+      "category": "numbers",
+      "emoji": "7️⃣",
+      "act": "grow",
+      "sentence": "Аптада {жеті} күн бар."
+    },
+    {
+      "id": "n8",
+      "word": "сегіз",
+      "category": "numbers",
+      "emoji": "8️⃣",
+      "act": "grow",
+      "sentence": "Менде {сегіз} доп бар."
+    },
+    {
+      "id": "n9",
+      "word": "тоғыз",
+      "category": "numbers",
+      "emoji": "9️⃣",
+      "act": "grow",
+      "sentence": "Қорада {тоғыз} қой бар."
+    },
+    {
+      "id": "n10",
+      "word": "он",
+      "category": "numbers",
+      "emoji": "🔟",
+      "act": "grow",
+      "sentence": "Менің {он} саусағым бар."
+    },
+    {
+      "id": "n11",
+      "word": "он бір",
+      "category": "numbers",
+      "emoji": "🔢",
+      "act": "grow",
+      "sentence": "Сыныпта {он бір} бала бар."
+    },
+    {
+      "id": "n12",
+      "word": "он екі",
+      "category": "numbers",
+      "emoji": "🔢",
+      "act": "grow",
+      "sentence": "Бір жылда {он екі} ай бар."
+    },
+    {
+      "id": "n13",
+      "word": "он үш",
+      "category": "numbers",
+      "emoji": "🔢",
+      "act": "grow",
+      "sentence": "Себетте {он үш} алма бар."
+    },
+    {
+      "id": "n14",
+      "word": "он төрт",
+      "category": "numbers",
+      "emoji": "🔢",
+      "act": "grow",
+      "sentence": "Көлде {он төрт} балық бар."
+    },
+    {
+      "id": "n15",
+      "word": "он бес",
+      "category": "numbers",
+      "emoji": "🔢",
+      "act": "grow",
+      "sentence": "Ағамның жасы {он бес}."
+    },
+    {
+      "id": "n16",
+      "word": "он алты",
+      "category": "numbers",
+      "emoji": "🔢",
+      "act": "grow",
+      "sentence": "Кітапта {он алты} бет бар."
+    },
+    {
+      "id": "n17",
+      "word": "он жеті",
+      "category": "numbers",
+      "emoji": "🔢",
+      "act": "grow",
+      "sentence": "Далада {он жеті} жылқы бар."
+    },
+    {
+      "id": "n18",
+      "word": "он сегіз",
+      "category": "numbers",
+      "emoji": "🔢",
+      "act": "grow",
+      "sentence": "Әпкемнің жасы {он сегіз}."
+    },
+    {
+      "id": "n19",
+      "word": "он тоғыз",
+      "category": "numbers",
+      "emoji": "🔢",
+      "act": "grow",
+      "sentence": "Ағашта {он тоғыз} құс отыр."
+    },
+    {
+      "id": "n20",
+      "word": "жиырма",
+      "category": "numbers",
+      "emoji": "🔢",
+      "act": "grow",
+      "sentence": "Сыныпта {жиырма} бала бар."
+    },
+    {
+      "id": "ai",
+      "word": "ай",
+      "category": "nature",
+      "emoji": "🌙",
+      "act": "glow",
+      "fx": "stars",
+      "sentence": "Аспанда {ай} жарқырайды."
+    },
+    {
+      "id": "kun",
+      "word": "күн",
+      "category": "nature",
+      "emoji": "☀️",
+      "act": "spin",
+      "sentence": "{Күн} жарқырап тұр."
+    },
+    {
+      "id": "qar",
+      "word": "қар",
+      "category": "nature",
+      "emoji": "❄️",
+      "act": "spin",
+      "fx": "snow",
+      "sentence": "Қыста {қар} жауады."
+    },
+    {
+      "id": "su",
+      "word": "су",
+      "category": "nature",
+      "emoji": "💧",
+      "act": "bounce",
+      "fx": "drops",
+      "sentence": "Мен {су} ішемін."
+    },
+    {
+      "id": "gul",
+      "word": "гүл",
+      "category": "nature",
+      "emoji": "🌷",
+      "act": "grow",
+      "sentence": "Бақшада {гүл} өседі."
+    },
+    {
+      "id": "ui",
+      "word": "үй",
+      "category": "home",
+      "emoji": "🏠",
+      "act": "grow",
+      "sentence": "Біздің {үй} үлкен."
+    },
+    {
+      "id": "nan",
+      "word": "нан",
+      "category": "home",
+      "emoji": "🍞",
+      "act": "wobble",
+      "sentence": "{Нан} дәмді."
+    },
+    {
+      "id": "dop",
+      "word": "доп",
+      "category": "home",
+      "emoji": "⚽",
+      "act": "bounce",
+      "sentence": "Бала {доп} ойнайды."
+    },
+    {
+      "id": "shai",
+      "word": "шай",
+      "category": "home",
+      "emoji": "🍵",
+      "act": "wobble",
+      "fx": "steam",
+      "sentence": "Әжем {шай} құяды."
+    },
+    {
+      "id": "alma",
+      "word": "алма",
+      "category": "home",
+      "emoji": "🍎",
+      "act": "bounce",
+      "sentence": "Мен {алма} жеймін."
+    }
+  ],
+  "phrases": {
+    "praise": ["Жарайсың!", "Керемет!", "Тамаша!", "Бәрекелді!"],
+    "ui": ["Тыңда!", "Әріптерді орнына қой", "Сөзді сөйлемге апар", "Сәлем! Мен Ботамын. Бірге оқиық!"]
+  }
+}

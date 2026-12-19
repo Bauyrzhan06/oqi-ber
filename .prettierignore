@@ -1,0 +1,9 @@
+# Old single-file game, kept as is until the React port replaces it.
+legacy/
+# Generated or binary-heavy folders.
+audio/
+assets/
+design/
+dist/
+node_modules/
+package-lock.json
