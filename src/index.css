@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './styles/game.css';
 
 /* Palette from Kazakh ornament, the same values as the --vars in the root index.html.
    Each colour becomes a Tailwind utility: bg-ochre, text-ink, border-brown, ... */
@@ -27,29 +28,4 @@
   --font-pixel: 'Press Start 2P', 'Handjet', monospace;
   --font-ui: 'Handjet', 'Press Start 2P', system-ui, sans-serif;
   --font-read: 'Nunito', system-ui, 'Segoe UI', sans-serif;
-}
-
-@layer base {
-  :root {
-    color-scheme: light;
-  }
-  body {
-    @apply bg-cream text-ink font-ui font-semibold;
-    -webkit-tap-highlight-color: transparent;
-  }
-}
-
-/* Pixel box: notched corners from four border shadows plus a hard drop shadow. */
-@utility px-box {
-  --px: 3px;
-  box-shadow:
-    0 calc(-1 * var(--px)) 0 0 var(--color-brown),
-    0 var(--px) 0 0 var(--color-brown),
-    calc(-1 * var(--px)) 0 0 0 var(--color-brown),
-    var(--px) 0 0 0 var(--color-brown),
-    0 calc(var(--px) * 2.4) 0 0 rgb(59 29 14 / 0.35);
-}
-
-@utility pixelated {
-  image-rendering: pixelated;
 }
