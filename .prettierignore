@@ -1,5 +1,3 @@
-# Old single-file game, kept as is until the React port replaces it.
-/index.html
 # Generated or binary-heavy folders.
 audio/
 assets/
