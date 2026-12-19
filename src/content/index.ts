@@ -16,6 +16,12 @@ export function categoryOf(word: Word): Category | undefined {
   return categories.find((c) => c.id === word.category)
 }
 
+/** Where a word sits in its category, for the "3/9" counter on the play screen (1-based). */
+export function categoryPosition(word: Word): { category: Category; n: number; of: number } {
+  const list = wordsIn(word.category)
+  return { category: categoryOf(word)!, n: list.indexOf(word) + 1, of: list.length }
+}
+
 /** The sentence as it is read aloud: "{Ит} үреді." -> "Ит үреді." */
 export function plainSentence(word: Word): string {
   return word.sentence.replace(/[{}]/g, '')

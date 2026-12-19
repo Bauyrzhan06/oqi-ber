@@ -2,12 +2,13 @@ import { useEffect, useRef } from 'react'
 import { categories, words, wordsIn } from '../content'
 import { countDone, isDone } from '../lib/storage'
 import { useGame } from '../app/game'
-import { ornamentBandSvg, cssUrl, STAR_URL } from '../pixel/svg'
+import { ornamentBandSvg, cssUrl, STAR_URL, titleSvg } from '../pixel/svg'
 import { WordPicture } from '../ui/pictures'
 import { Logo, SceneCanvas } from '../ui/pixel'
 
 const CARD_COLORS = ['var(--cream-hi)', 'var(--sand)', '#F6D3C2', '#CDE7DF']
 const BAND = cssUrl(ornamentBandSvg())
+const TITLE = titleSvg([{ text: 'ОҚИ' }, { text: 'БЕР!', colors: { 3: 'var(--color-ochre)' } }])
 
 export function Home({
   onPlay,
@@ -36,9 +37,8 @@ export function Home({
           <Logo />
           <div>
             <h1>
-              ОҚИ
-              <br />
-              БЕР<em>!</em>
+              <span className="sr-only">Оқи бер!</span>
+              <span dangerouslySetInnerHTML={{ __html: TITLE }} />
             </h1>
             <p className="sub">Әріп жина, сөз оқы</p>
             <br />

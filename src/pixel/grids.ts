@@ -16,3 +16,9 @@ export const STAR: Grid = data.star
 export const YURT: Grid = data.yurt
 export const CLOUD: Grid = data.cloud
 export const SCENE_PALETTE: Readonly<Record<string, string>> = data.scenePalette
+
+/**
+ * Pixel letters for the title, 7 rows tall; Қ has a 2-row descender so its tail stays visible
+ * under the outline (in Press Start 2P the tail is one pixel and the title's outline hid it).
+ */
+export const TITLE_FONT: Readonly<Record<string, Grid>> = data.titleFont

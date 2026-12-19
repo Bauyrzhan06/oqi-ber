@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { snapAlpha } from './crisp'
-import { CLOUD, LOGO, ORNAMENT, SCENE_PALETTE, STAR, YURT } from './grids'
+import { CLOUD, LOGO, ORNAMENT, SCENE_PALETTE, STAR, TITLE_FONT, YURT } from './grids'
 import { drawScene, drawSprite, sceneSize, type PixelCanvas } from './scene'
-import { STAR_URL, gridRects, logoSvg } from './svg'
+import { STAR_URL, gridRects, logoSvg, titleSvg } from './svg'
 
 /** A fake canvas that paints into a W×H array of colours. */
 function paper(W: number, H: number): PixelCanvas & { px: (string | null)[][] } {
@@ -86,5 +86,24 @@ describe('scene', () => {
     drawSprite(g, YURT, 1, 1)
     expect(g.px[0][0]).toBeNull()
     expect(g.px[1 + 4][1]).toBe(SCENE_PALETTE.r)
+  })
+})
+
+describe('title', () => {
+  it('has rectangular glyphs, 7 rows plus Қ’s 2-row tail', () => {
+    for (const [ch, g] of Object.entries(TITLE_FONT)) {
+      expect(new Set(g.map((r) => r.length)).size, ch).toBe(1)
+      expect(g.length, ch).toBe(ch === 'Қ' ? 9 : 7)
+    }
+    // The tail hangs below the baseline on the right, like the Cyrillic descender.
+    expect(TITLE_FONT['Қ'].slice(7).every((r) => r.endsWith('##'))).toBe(true)
+  })
+
+  it('draws both lines with the outline, shadow and ochre exclamation mark', () => {
+    const svg = titleSvg([{ text: 'ОҚИ' }, { text: 'БЕР!', colors: { 3: 'ochre' } }])
+    expect(svg).toMatch(/^<svg[^>]+viewBox="0 0 82 59"/)
+    expect(svg).toContain('fill="ochre"')
+    expect(svg).toContain('<g fill="var(--color-brown)">')
+    expect(() => titleSvg([{ text: 'X' }])).toThrow(/No title glyph/)
   })
 })

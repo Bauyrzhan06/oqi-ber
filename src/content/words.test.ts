@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { blankIn, categories, phrases, plainSentence, words } from './index'
+import { blankIn, categories, categoryPosition, phrases, plainSentence, words } from './index'
 
 const root = resolve(import.meta.dirname, '../..')
 const manifest = JSON.parse(readFileSync(resolve(root, 'audio/manifest.json'), 'utf8')) as {
@@ -70,6 +70,18 @@ describe('content/words.json', () => {
       const file = clip(t)
       expect(file, `no clip for "${t}"`).toBeDefined()
       expect(existsSync(resolve(root, file!))).toBe(true)
+    }
+  })
+
+  it('numbers words within their category', () => {
+    const byId = (id: string) => words.find((w) => w.id === id)!
+    expect(categoryPosition(byId('it'))).toMatchObject({ n: 1, of: 9 })
+    expect(categoryPosition(byId('balyq'))).toMatchObject({ n: 9, of: 9 })
+    expect(categoryPosition(byId('ana'))).toMatchObject({ n: 1, of: 10 })
+    expect(categoryPosition(byId('alma')).category.id).toBe('home')
+    for (const c of categories) {
+      const ns = words.filter((w) => w.category === c.id).map((w) => categoryPosition(w).n)
+      expect(ns).toEqual(ns.map((_, i) => i + 1))
     }
   })
 })

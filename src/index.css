@@ -24,7 +24,7 @@
   --color-cons: #2367a8;
   --color-cons-edge: #143f69;
 
-  /* Fonts still come from Google Fonts in index.html; bundling them locally is a later step. */
+  /* Bundled in src/fonts/fonts.css. */
   --font-pixel: 'Press Start 2P', 'Handjet', monospace;
   --font-ui: 'Handjet', 'Press Start 2P', system-ui, sans-serif;
   --font-read: 'Nunito', system-ui, 'Segoe UI', sans-serif;

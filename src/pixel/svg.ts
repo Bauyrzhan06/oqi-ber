@@ -1,4 +1,4 @@
-import { LOGO, ORNAMENT, STAR, type Grid } from './grids'
+import { LOGO, ORNAMENT, STAR, TITLE_FONT, type Grid } from './grids'
 
 /**
  * SVG <rect>s for the '#' pixels of a grid, merging each horizontal run into one rect.
@@ -79,3 +79,72 @@ export function ornamentBandSvg(fill = '#E9A23B', gap = 6): string {
 export const STAR_URL = svgDataUrl(
   `<svg ${SVG_NS} viewBox="0 0 11 7" shape-rendering="crispEdges">${gridRects(STAR, '#B9741C')}</svg>`,
 )
+
+export interface TitleLine {
+  /** Letters from TITLE_FONT. */
+  text: string
+  /** Fill per letter index; defaults to cream. */
+  colors?: Record<number, string>
+}
+
+/**
+ * The «ОҚИ БЕР!» title as pixel art: cream letters, a brown outline and a brown drop shadow,
+ * the same look as the old text-shadow title but with every Kazakh letter drawn in full.
+ * Each letter pixel is 3×3 units, the outline 2 units and the shadow 4 units, like the old 3px/7px shadows.
+ */
+export function titleSvg(
+  lines: TitleLine[],
+  { fill = 'var(--color-cream-hi)', edge = 'var(--color-brown)' } = {},
+): string {
+  const S = 3
+  const OUTLINE = 2
+  const SHADOW = 4
+  const GAP = 1
+  const LINE_GAP = 1
+  const pad = OUTLINE
+  const letters: { x: number; y: number; colour: string }[] = []
+  let y0 = 0
+  let cols = 0
+  for (const line of lines) {
+    let x = 0
+    let rows = 7
+    ;[...line.text].forEach((ch, i) => {
+      const g = TITLE_FONT[ch]
+      if (!g) throw new Error(`No title glyph for ${ch}`)
+      const colour = line.colors?.[i] ?? fill
+      g.forEach((row, y) => {
+        for (let gx = 0; gx < row.length; gx++)
+          if (row[gx] === '#') letters.push({ x: x + gx, y: y0 + y, colour })
+      })
+      rows = Math.max(rows, g.length)
+      x += g[0].length + GAP
+    })
+    cols = Math.max(cols, x - GAP)
+    y0 += rows + LINE_GAP
+  }
+  const width = cols * S + 2 * pad
+  const height = (y0 - LINE_GAP) * S + 2 * pad + SHADOW
+  // Merge each row's neighbouring pixels of one colour into a run, so the SVG stays small.
+  letters.sort((a, b) => a.y - b.y || a.x - b.x)
+  const runs: { x: number; y: number; w: number; colour: string }[] = []
+  for (const p of letters) {
+    const last = runs.at(-1)
+    if (last && last.y === p.y && last.colour === p.colour && last.x + last.w === p.x) last.w++
+    else runs.push({ x: p.x, y: p.y, w: 1, colour: p.colour })
+  }
+  const box = (x: number, y: number, w: number, h: number, extra = '') =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}"${extra}/>`
+  // Outline: every run grown by OUTLINE units on all sides; the shadow is the outline moved down.
+  const grown = (dy: number) =>
+    runs
+      .map((r) =>
+        box(pad + r.x * S - OUTLINE, pad + r.y * S - OUTLINE + dy, r.w * S + 2 * OUTLINE, S + 2 * OUTLINE),
+      )
+      .join('')
+  return (
+    `<svg ${SVG_NS} viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges" aria-hidden="true">` +
+    `<g fill="${edge}">${grown(SHADOW)}${grown(0)}</g>` +
+    runs.map((r) => box(pad + r.x * S, pad + r.y * S, r.w * S, S + 0.05, ` fill="${r.colour}"`)).join('') +
+    '</svg>'
+  )
+}
