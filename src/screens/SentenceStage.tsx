@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
 import { playSfx } from '../audio/sfx'
-import { phrases, plainSentence, words, type Word } from '../content'
+import { phrases, plainSentence, type Word } from '../content'
 import { DRAG_THRESHOLD } from '../game/layout'
 import {
   choicesFor,
@@ -36,10 +36,12 @@ export const SentenceStage = memo(function SentenceStage({
   /** Praise finished: show the next button. */
   onDone: () => void
 }) {
-  const { speaker, fxLayer } = useGame()
+  const { speaker, fxLayer, library } = useGame()
   const stageRef = useRef<HTMLDivElement>(null)
   const { tokens, target } = useMemo(() => splitSentence(word.sentence), [word])
-  const choices = useMemo(() => choicesFor(word, words), [word])
+  // Picked once per word, so live words arriving mid-sentence don't reshuffle the choices.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const choices = useMemo(() => choicesFor(word, library.words), [word])
 
   useEffect(() => {
     const stage = stageRef.current!

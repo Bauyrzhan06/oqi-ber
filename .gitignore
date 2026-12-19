@@ -8,3 +8,6 @@ dist/
 *.local
 .DS_Store
 .idea/
+
+# tools/wikidata_words.py output, for review
+tools/out/

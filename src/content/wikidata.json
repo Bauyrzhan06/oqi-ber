@@ -1,0 +1,23 @@
+{
+  "category": { "id": "new", "kk": "Жаңа сөздер", "ru": "новые слова из Wikidata" },
+  "words": [
+    {
+      "qid": "Q1367",
+      "word": "маймыл",
+      "emoji": "🐒",
+      "act": "bounce",
+      "sentence": "{Маймыл} ағашқа өрмелейді."
+    },
+    { "qid": "Q2934", "word": "ешкі", "emoji": "🐐", "act": "bounce", "sentence": "{Ешкі} тауда секіреді." },
+    { "qid": "Q780", "word": "тауық", "emoji": "🐔", "act": "walk", "sentence": "{Тауық} жұмыртқа салады." },
+    { "qid": "Q3736439", "word": "үйрек", "emoji": "🦆", "act": "swim", "sentence": "{Үйрек} суда жүзеді." },
+    { "qid": "Q18498", "word": "қасқыр", "emoji": "🐺", "act": "walk", "sentence": "{Қасқыр} ұлиды." },
+    {
+      "qid": "Q2216236",
+      "word": "қораз",
+      "emoji": "🐓",
+      "act": "wobble",
+      "sentence": "Таңертең {қораз} шақырады."
+    }
+  ]
+}

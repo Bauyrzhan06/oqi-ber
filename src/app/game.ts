@@ -1,9 +1,11 @@
 import { createContext, useContext } from 'react'
 import type { Speaker } from '../audio/speaker'
+import type { Library } from '../content'
 import type { Progress } from '../lib/storage'
 
-/** What every screen needs: the voice, saved progress and the fixed layer for confetti. */
+/** What every screen needs: the words, the voice, saved progress and the fixed layer for confetti. */
 export interface Game {
+  library: Library
   speaker: Speaker
   progress: Progress
   updateProgress: (f: (p: Progress) => Progress) => void

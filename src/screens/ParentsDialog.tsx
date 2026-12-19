@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { voiceLabel } from '../audio/clips'
 import { rankVoices } from '../audio/voice'
-import { words } from '../content'
 import { resetDone } from '../lib/storage'
 import { useGame } from '../app/game'
 
 /** Voice settings and progress reset, for parents. */
 export function ParentsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { speaker, progress, updateProgress } = useGame()
+  const { speaker, progress, updateProgress, library } = useGame()
+  const { words } = library
+  const fromWikidata = words.filter((w) => w.category === 'new').length
   const ref = useRef<HTMLDialogElement>(null)
   const [, redraw] = useState(0)
   const [reset, setReset] = useState<'idle' | 'armed' | 'done'>('idle')
@@ -66,6 +67,15 @@ export function ParentsDialog({ open, onClose }: { open: boolean; onClose: () =>
           ребёнок собирает его снова и затем вставляет в предложение. Гласные красные, согласные синие, как в
           казахском «Әліппе».
         </p>
+        {fromWikidata > 0 && (
+          <p>
+            «Жаңа сөздер»: {fromWikidata} слов, проверенных вручную и сверенных с{' '}
+            <a href="https://www.wikidata.org/" target="_blank" rel="noreferrer">
+              Wikidata
+            </a>
+            . Без интернета показываются последние загруженные.
+          </p>
+        )}
         <div className={`voice-status ${status[0]}`}>{status[1]}</div>
         <label htmlFor="voiceSel">Голос озвучки</label>
         <select

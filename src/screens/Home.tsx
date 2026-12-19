@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { categories, words, wordsIn } from '../content'
+import { wordsIn } from '../content'
 import { countDone, isDone } from '../lib/storage'
 import { useGame } from '../app/game'
 import { ornamentBandSvg, cssUrl, STAR_URL, titleSvg } from '../pixel/svg'
@@ -16,10 +16,11 @@ export function Home({
   onParents,
 }: {
   onPlay: () => void
-  onWord: (index: number) => void
+  onWord: (id: string) => void
   onParents: () => void
 }) {
-  const { progress } = useGame()
+  const { progress, library } = useGame()
+  const { categories, words } = library
   const scroller = useRef<HTMLElement>(null)
   useEffect(() => {
     scroller.current?.scrollTo(0, 0)
@@ -50,7 +51,7 @@ export function Home({
       </header>
       <div className="band" style={{ backgroundImage: BAND }} aria-hidden="true" />
       {categories.map((c) => {
-        const list = wordsIn(c.id)
+        const list = wordsIn(c.id, library)
         return (
           <section className="level" key={c.id}>
             <h2>
@@ -70,7 +71,7 @@ export function Home({
                   className={`card px ${isDone(progress, w.id) ? 'done' : ''}`}
                   style={{ '--bgc': CARD_COLORS[k % CARD_COLORS.length] } as React.CSSProperties}
                   aria-label={w.word}
-                  onClick={() => onWord(words.indexOf(w))}
+                  onClick={() => onWord(w.id)}
                 >
                   <img className="star pixelated" src={STAR_URL} alt="" />
                   <WordPicture word={w} />

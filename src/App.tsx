@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GameContext, type Game } from './app/game'
 import type { Manifest } from './audio/clips'
 import { Speaker } from './audio/speaker'
-import { words } from './content'
+import { makeLibrary, type Word } from './content'
+import { cachedWords, refreshWords } from './content/live'
 import { nextWordIndex } from './game/progress'
 import { sitePath } from './lib/paths'
 import { loadProgress, saveProgress, isDone, type Progress } from './lib/storage'
@@ -11,13 +12,17 @@ import { Home } from './screens/Home'
 import { ParentsDialog } from './screens/ParentsDialog'
 import { Play } from './screens/Play'
 
-type Screen = { name: 'home' } | { name: 'play'; index: number }
+/** The word is kept by id: live words can arrive while a child plays. */
+type Screen = { name: 'home' } | { name: 'play'; id: string }
 
 export default function App() {
   const speaker = useMemo(() => new Speaker({ resolve: sitePath }), [])
   const [progress, setProgress] = useState<Progress>(() => loadProgress())
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
   const [parents, setParents] = useState(false)
+  const [live, setLive] = useState<Word[]>(() => cachedWords())
+  const library = useMemo(() => makeLibrary(live), [live])
+  const { words } = library
   const fx = useRef<HTMLDivElement>(null)
 
   const updateProgress = useCallback((f: (p: Progress) => Progress) => {
@@ -42,7 +47,12 @@ export default function App() {
       .then((r) => (r.ok ? (r.json() as Promise<Manifest>) : null))
       .then((m) => m?.clips && speaker.setManifest(m))
       .catch(() => {})
+    const ac = new AbortController()
+    void refreshWords({ signal: ac.signal }).then((w) => {
+      if (w && !ac.signal.aborted) setLive(w)
+    })
     return () => {
+      ac.abort()
       document.removeEventListener('pointerdown', unlock, { capture: true })
       synth?.removeEventListener?.('voiceschanged', onVoices)
     }
@@ -51,25 +61,26 @@ export default function App() {
   }, [])
 
   const game = useMemo<Game>(
-    () => ({ speaker, progress, updateProgress, fxLayer: () => fx.current }),
-    [speaker, progress, updateProgress],
+    () => ({ library, speaker, progress, updateProgress, fxLayer: () => fx.current }),
+    [library, speaker, progress, updateProgress],
   )
 
   const goHome = useCallback(() => {
     speaker.stop()
     setScreen({ name: 'home' })
   }, [speaker])
-  const play = (index: number) => setScreen({ name: 'play', index })
-  const index = screen.name === 'play' ? screen.index : -1
+  const play = (id: string) => setScreen({ name: 'play', id })
+  const playId = screen.name === 'play' ? screen.id : ''
+  const index = words.findIndex((w) => w.id === playId)
   const progressRef = useRef(progress)
   useEffect(() => {
     progressRef.current = progress
   }, [progress])
   const onNext = useCallback(() => {
-    const i = nextWordIndex(words, index, progressRef.current)
+    const i = index < 0 ? null : nextWordIndex(words, index, progressRef.current)
     if (i === null) goHome()
-    else setScreen({ name: 'play', index: i })
-  }, [index, goHome])
+    else play(words[i].id)
+  }, [words, index, goHome])
 
   return (
     <GameContext value={game}>
@@ -77,14 +88,14 @@ export default function App() {
         <Home
           onPlay={() => {
             const i = words.findIndex((w) => !isDone(progress, w.id))
-            play(i < 0 ? Math.floor(Math.random() * words.length) : i)
+            play(words[i < 0 ? Math.floor(Math.random() * words.length) : i].id)
           }}
           onWord={play}
           onParents={() => setParents(true)}
         />
-      ) : (
-        <Play key={screen.index} index={screen.index} onHome={goHome} onNext={onNext} />
-      )}
+      ) : index >= 0 ? (
+        <Play key={playId} word={words[index]} onHome={goHome} onNext={onNext} />
+      ) : null}
       <ParentsDialog open={parents} onClose={() => setParents(false)} />
       <div className="fx-layer" ref={fx} aria-hidden="true" />
     </GameContext>

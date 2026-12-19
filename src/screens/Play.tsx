@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { categoryPosition, words } from '../content'
+import { categoryPosition, type Word } from '../content'
 import { allDone } from '../game/progress'
 import { markDone } from '../lib/storage'
 import { useGame, type StageControls } from '../app/game'
@@ -9,10 +9,10 @@ import { SentenceStage } from './SentenceStage'
 
 type Phase = 'build' | 'sentence'
 
-export function Play({ index, onHome, onNext }: { index: number; onHome: () => void; onNext: () => void }) {
-  const { updateProgress, progress } = useGame()
-  const word = words[index]
-  const pos = categoryPosition(word)
+export function Play({ word, onHome, onNext }: { word: Word; onHome: () => void; onNext: () => void }) {
+  const { updateProgress, progress, library } = useGame()
+  const { words } = library
+  const pos = categoryPosition(word, library)
   const [phase, setPhase] = useState<Phase>('build')
   const [bubble, setBubble] = useState('')
   const [mood, setMood] = useState<{ mood: BotaMood; key: number }>({ mood: null, key: 0 })
@@ -44,7 +44,7 @@ export function Play({ index, onHome, onNext }: { index: number; onHome: () => v
   const sentenceDone = useCallback(() => {
     const finished = allDone(words, markDone(progressRef.current, word.id))
     setNext({ label: finished ? 'Басты бет →' : 'Келесі сөз →', action: onNext })
-  }, [onNext, word.id])
+  }, [onNext, word.id, words])
 
   return (
     <section className="screen">

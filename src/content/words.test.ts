@@ -1,7 +1,17 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { blankIn, categories, categoryPosition, phrases, plainSentence, words } from './index'
+import { REVIEWED, matchReviewed } from './live'
+import {
+  blankIn,
+  bundled,
+  categories,
+  categoryPosition,
+  makeLibrary,
+  phrases,
+  plainSentence,
+  words,
+} from './index'
 
 const root = resolve(import.meta.dirname, '../..')
 const manifest = JSON.parse(readFileSync(resolve(root, 'audio/manifest.json'), 'utf8')) as {
@@ -83,5 +93,15 @@ describe('content/words.json', () => {
       const ns = words.filter((w) => w.category === c.id).map((w) => categoryPosition(w).n)
       expect(ns).toEqual(ns.map((_, i) => i + 1))
     }
+  })
+
+  it('adds live words in a category of their own, after the bundled ones', () => {
+    expect(makeLibrary([])).toBe(bundled)
+    const live = matchReviewed(REVIEWED.map((r) => ({ qid: r.qid, labels: [r.word], emoji: [] })))
+    const lib = makeLibrary(live)
+    expect(lib.categories.map((c) => c.id)).toEqual([...categories.map((c) => c.id), 'new'])
+    expect(lib.words.slice(0, words.length)).toEqual(words)
+    expect(categoryPosition(live[0], lib)).toMatchObject({ n: 1, of: live.length })
+    expect(categoryPosition(lib.words[0], lib)).toEqual(categoryPosition(words[0]))
   })
 })

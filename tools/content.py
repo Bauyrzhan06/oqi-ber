@@ -3,6 +3,7 @@ import json, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT = os.path.join(ROOT, 'src', 'content', 'words.json')
+WIKIDATA = os.path.join(ROOT, 'src', 'content', 'wikidata.json')
 LETTERS = os.path.join(ROOT, 'src', 'content', 'letters.json')
 GRIDS = os.path.join(ROOT, 'src', 'pixel', 'grids.json')
 
@@ -15,6 +16,12 @@ def load():
 def words():
     """Every word as a dict: id, word, category, emoji, act, fx (optional), sentence."""
     return load()['words']
+
+
+def reviewed_words():
+    """The reviewed Wikidata words from src/content/wikidata.json, with the ids the game gives them (wdQ144)."""
+    with open(WIKIDATA, encoding='utf-8') as f:
+        return [dict(w, id='wd' + w['qid']) for w in json.load(f)['words']]
 
 
 def phrases():

@@ -49,6 +49,7 @@ Other commands:
   ```
   Without `--force`, only missing clips are generated: after adding a word to `words.json`, simply run the script again. Passing `--voice kk-KZ-DauletNeural` generates audio with a male voice. Consonant sounds for letter-by-letter pronunciation are configured in `src/content/letters.json` (e.g., `м → ммм`, `б → бы`). To replace synthesized audio with a voice actor's recording, simply place their recording under the same filename. If a clip is missing, the game falls back to the device's speech synthesis.
 - **Illustrations**: 16×16 pixel art generated from `tools/sprites.py` in `assets/words/`; emojis remain only as a fallback.
+- **New words from Wikidata**: the "Жаңа сөздер" category. `src/content/wikidata.json` is a reviewed list of [Wikidata](https://www.wikidata.org/) items with the exact Kazakh word, emoji, `act` and sentence. On startup the game asks Wikidata about those items (at most once a day) and shows a word only while Wikidata's Kazakh label still matches the reviewed spelling. The last answer is kept in `localStorage`, so the category also works offline; with no answer yet it is simply hidden. To find more words, run `python tools/wikidata_words.py`: it writes candidates to `tools/out/wikidata-candidates.json` and flags plurals, words already in the game and non-Kazakh letters. Copy the good ones into `wikidata.json`, then run `tools/make_audio.py` to record them.
 
 ## Next Steps
 

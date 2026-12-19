@@ -1,6 +1,7 @@
 """Generate Kazakh voice clips for the game with a Microsoft neural voice (edge-tts).
 
-Reads words and phrases from src/content/words.json, records every word, sentence, letter sound, praise and
+Reads words and phrases from src/content/words.json (and the reviewed Wikidata words in
+src/content/wikidata.json), records every word, sentence, letter sound, praise and
 instruction, and writes audio/manifest.json (text -> file) that the game loads at start.
 
 Setup once:   py -m venv .venv && .venv\\Scripts\\python -m pip install edge-tts
@@ -32,7 +33,7 @@ def slug(text):
     return ''.join(TRANSLIT.get(c, c if c.isascii() and c.isalnum() else '_') for c in text.lower()).strip('_')[:40] or 'x'
 
 def read_words():
-    items = [(w['id'], w['word'], w['sentence']) for w in content.words()]
+    items = [(w['id'], w['word'], w['sentence']) for w in content.words() + content.reviewed_words()]
     if not items:
         sys.exit(f'No words found in {content.CONTENT}')
     return items

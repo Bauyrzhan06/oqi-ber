@@ -1,6 +1,7 @@
 /** Content types for src/content/words.json. tools/*.py read the same file. */
 
-export type CategoryId = 'animals' | 'family' | 'numbers' | 'nature' | 'home'
+/** 'new' holds the words checked against Wikidata at runtime (src/content/live.ts). */
+export type CategoryId = 'animals' | 'family' | 'numbers' | 'nature' | 'home' | 'new'
 
 /** How the picture acts out the word once it is built. */
 export type Act = 'fly' | 'walk' | 'bounce' | 'grow' | 'spin' | 'swim' | 'wobble' | 'glow'
