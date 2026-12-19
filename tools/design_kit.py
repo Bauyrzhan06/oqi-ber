@@ -11,7 +11,7 @@ Out:  design/bota.svg                     Бота in four poses, every body par
 Layer names use Affinity's serif:id attribute, so they show up readable in the Layers panel.
 Text uses Press Start 2P, Handjet and Nunito (Google Fonts, OFL): install them before opening,
 or Affinity substitutes another font."""
-import math, os, re, sys
+import math, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sprites import PALETTE, SPRITES, check
@@ -19,8 +19,6 @@ import content
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DESIGN = os.path.join(ROOT, 'design')
-# The logo grids still live in the old game's script; they move to shared data in a later step.
-HTML = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
 INK, BROWN, OCHRE, OCHRE_EDGE = '#3B1D0E', '#5C2E12', '#E9A23B', '#B9741C'
 CREAM, CREAM_HI, SAND, RED, RED_EDGE = '#F8E2B8', '#FFF3DA', '#F2CF8F', '#B5371F', '#7E2312'
@@ -40,11 +38,9 @@ def save(path, content):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, 'w', encoding='utf-8').write(content)
 
-def grid_from_html(name):
-    block = HTML[HTML.index(f'const {name} = ['):]
-    block = block[:block.index('];')]
-    return re.findall(r'"([.#]+)"', block)
-LOGO, SMALL = grid_from_html('LOGO'), grid_from_html('SMALL')
+# Pixel grids shared with the game: src/pixel/grids.json.
+GRIDS = content.grids()
+LOGO, SMALL = GRIDS['logo'], GRIDS['ornament']
 
 def runs(rows, ox, oy, s, colors):
     """Merge horizontal runs of each colour into rects, one sub-layer per colour."""
@@ -209,9 +205,7 @@ def build_ui_kit():
     save(os.path.join(DESIGN, 'ui-kit.svg'), svg(W, H, b))
 
 # ---------------------------------------------------------------- pixel scene (same look as the game)
-YURT = ["....oo....", "...wwww...", "..wwwwww..", ".wwwwwwww.", "rrrrrrrrrr", "wwwwddwwww", "wwwwddwwww", "rrrrddrrrr"]
-CLOUD = ["...www....", ".wwwwwww..", "wwwwwwwwww", ".ssssssss."]
-SP = {'o': OCHRE, 'w': CREAM_HI, 'r': RED, 'd': BROWN, 's': '#E8D3AE'}
+YURT, CLOUD, SP = GRIDS['yurt'], GRIDS['cloud'], GRIDS['scenePalette']
 
 def scene_grid(W, H, yurt_at=.74, clouds=((10, 6), (55, 13), (95, 4))):
     g = [[None] * W for _ in range(H)]

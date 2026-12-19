@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`scene > draws the same picture as the original game 1`] = `
+{
+  "t0": "5c485d3d0443",
+  "t40": "68534d7d42bd",
+}
+`;
