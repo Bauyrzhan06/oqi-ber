@@ -23,24 +23,24 @@
 
 ## Запуск
 
-Игра переезжает на React + TypeScript + Vite + Tailwind. Пока идёт перенос, полная игра лежит в `legacy/index.html` и работает как раньше.
+Игра переезжает на React + TypeScript + Vite + Tailwind. Пока идёт перенос, полная игра остаётся в `index.html` (её и показывает GitHub Pages), а новая версия собирается в `app/`.
 
 ```
 npm install
 npm run dev
 ```
 
-Затем откройте адрес, который покажет Vite (обычно http://localhost:5173). Старая игра открывается по ссылке «Ойнау» или по адресу `/legacy/`.
+Vite сам откроет новую версию (http://localhost:5173/app/). Старая игра открывается по ссылке «Ойнау» или по адресу http://localhost:5173/.
 
 Другие команды:
 
 - `npm test`: проверка контента (у каждого слова есть `{скобки}`, картинка и все аудиоклипы).
 - `npm run lint`, `npm run format`: линтер (oxlint) и Prettier.
-- `npm run build`: сборка в `dist/`.
+- `npm run build`: сборка новой версии в `dist/app/`.
 
 ## Контент
 
-- **Слова и предложения**: файл `src/content/words.json`, типы описаны в `src/content/types.ts`. Его читают и игра, и скрипты в `tools/`. Старая игра в `legacy/` пока хранит свою копию списка. `{фигурные скобки}` отмечают слово в предложении, `act` задаёт анимацию картинки (`fly`, `walk`, `bounce`, `grow`, `spin`, `swim`, `wobble`, `glow`), `fx` задаёт частицы (`snow`, `drops`, `steam`, `stars`).
+- **Слова и предложения**: файл `src/content/words.json`, типы описаны в `src/content/types.ts`. Его читают и игра, и скрипты в `tools/`. Старая игра в `index.html` пока хранит свою копию списка. `{фигурные скобки}` отмечают слово в предложении, `act` задаёт анимацию картинки (`fly`, `walk`, `bounce`, `grow`, `spin`, `swim`, `wobble`, `glow`), `fx` задаёт частицы (`snow`, `drops`, `steam`, `stars`).
 - **Озвучка**: готовые mp3 лежат в `audio/` (буквы, слова, предложения, похвала, подсказки). Список записей хранится в `audio/manifest.json`, игра загружает его при старте. Клипы записаны казахским нейроголосом Microsoft `kk-KZ-AigulNeural` скриптом `tools/make_audio.py`:
   ```
   py -m venv .venv
