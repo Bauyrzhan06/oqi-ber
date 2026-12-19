@@ -1,6 +1,6 @@
 """Generate Kazakh voice clips for the game with a Microsoft neural voice (edge-tts).
 
-Reads WORDS from index.html, records every word, sentence, letter sound, praise and
+Reads words and phrases from src/content/words.json, records every word, sentence, letter sound, praise and
 instruction, and writes audio/manifest.json (text -> file) that the game loads at start.
 
 Setup once:   py -m venv .venv && .venv\\Scripts\\python -m pip install edge-tts
@@ -11,9 +11,12 @@ Options:      --voice kk-KZ-DauletNeural   (male voice instead of Aigul)
 These are synthetic placeholders. A native-speaker recording can replace any file:
 keep the same file name and the game picks it up.
 """
-import argparse, asyncio, json, os, re, sys
+import argparse, asyncio, json, os, sys
 
 import edge_tts
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import content
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'audio')
@@ -26,8 +29,6 @@ LETTER_SAY = {
     'к': 'кі', 'қ': 'қы', 'л': 'ллл', 'м': 'ммм', 'н': 'ннн', 'ң': 'ың', 'п': 'пы', 'р': 'ры',
     'с': 'ссс', 'т': 'ты', 'ф': 'ффф', 'х': 'хы', 'һ': 'һы', 'ц': 'цы', 'ч': 'чы', 'ш': 'шшш', 'щ': 'щщщ',
 }
-UI = ['Тыңда!', 'Әріптерді орнына қой', 'Сөзді сөйлемге апар', 'Сәлем! Мен Ботамын. Бірге оқиық!']
-PRAISE = ['Жарайсың!', 'Керемет!', 'Тамаша!', 'Бәрекелді!']
 TRANSLIT = dict(zip('аәбвгғдеёжзийкқлмнңоөпрстуұүфхһцчшщъыіьэюя',
     ['a','ae','b','v','g','gh','d','e','yo','zh','z','i','j','k','q','l','m','n','ng','o','oe','p','r','s','t',
      'u','uu','ue','f','kh','h','ts','ch','sh','shch','','y','ih','','e','yu','ya']))
@@ -36,11 +37,9 @@ def slug(text):
     return ''.join(TRANSLIT.get(c, c if c.isascii() and c.isalnum() else '_') for c in text.lower()).strip('_')[:40] or 'x'
 
 def read_words():
-    html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
-    block = html[html.index('const WORDS'):html.index('];', html.index('const WORDS'))]
-    items = re.findall(r"\{id:'(\w+)',\s*w:'([^']+)'.*?s:'([^']+)'\}", block)
+    items = [(w['id'], w['word'], w['sentence']) for w in content.words()]
     if not items:
-        sys.exit('No WORDS found in index.html')
+        sys.exit(f'No words found in {content.CONTENT}')
     return items
 
 async def record(text, path, voice, rate, force):
@@ -64,7 +63,8 @@ async def main():
         jobs.append((w, w, f'words/{wid}.mp3', '-20%'))
         plain = s.replace('{', '').replace('}', '')
         jobs.append((plain, plain, f'sentences/{wid}.mp3', '-12%'))
-    for t in PRAISE + UI:
+    ph = content.phrases()
+    for t in ph['praise'] + ph['ui']:
         jobs.append((t, t, f'ui/{slug(t)}.mp3', '-5%'))
     made = 0
     for key, text, rel, rate in jobs:
