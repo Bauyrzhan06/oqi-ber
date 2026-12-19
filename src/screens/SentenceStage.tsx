@@ -13,7 +13,7 @@ import {
 } from '../game/sentence'
 import { pick, wait } from '../lib/random'
 import { useGame, type StageControls } from '../app/game'
-import { confetti, flash } from '../ui/effects'
+import { confetti, flash, particles } from '../ui/effects'
 import { WordPicture } from '../ui/pictures'
 
 const stripPunct = (s: string) => s.replace(/[.,!?]/g, '')
@@ -26,11 +26,13 @@ const stripPunct = (s: string) => s.replace(/[.,!?]/g, '')
 export const SentenceStage = memo(function SentenceStage({
   word,
   controls,
+  onMistake,
   onSolved,
   onDone,
 }: {
   word: Word
   controls: StageControls
+  onMistake: () => void
   /** The sentence is filled and read: the word counts as done. */
   onSolved: () => void
   /** Praise finished: show the next button. */
@@ -95,6 +97,7 @@ export const SentenceStage = memo(function SentenceStage({
         playSfx('nope')
         controls.bota('hmm')
         flash(ch, 'wrong', 450)
+        onMistake()
         void speaker.speak(w, { rate: 0.8 })
         return
       }
@@ -107,7 +110,10 @@ export const SentenceStage = memo(function SentenceStage({
       await readSentence()
       if (!alive) return
       playSfx('win')
-      confetti(fxLayer(), stage.querySelector('.sent-pic'))
+      const pic = stage.querySelector<HTMLElement>('.sent-pic')
+      pic?.querySelector('.act')?.classList.add('act-' + (word.act || 'bounce'))
+      if (pic) particles(word.fx, stage, pic)
+      confetti(fxLayer(), pic)
       controls.bota('happy')
       onSolved()
       const p = pick(phrases.praise)
@@ -192,7 +198,7 @@ export const SentenceStage = memo(function SentenceStage({
     <div className="stage" ref={stageRef}>
       <div className="sent-wrap">
         <div className="sent-pic px" aria-hidden="true">
-          <WordPicture word={word} />
+          <WordPicture word={word} className="act" />
         </div>
         <p className="sentence px">
           {tokens.map((tk, i) => (

@@ -26,8 +26,17 @@ export const SFX = {
 
 export type SfxName = keyof typeof SFX
 
-export function playTone(ctx: AudioCtx, note: Note): void {
+let sfxEnabled = true
+let sfxVolume = 1
+
+export function setSfxSettings(enabled: boolean, volume = 1): void {
+  sfxEnabled = enabled
+  sfxVolume = Math.max(0, Math.min(1, volume))
+}
+
+export function playTone(ctx: AudioCtx, note: Note, gainScale = 1): void {
   const { from, to, dur, type = 'square', vol = 0.06, delay = 0 } = note
+  const scaledVol = Math.max(0.0001, vol * gainScale)
   const t = ctx.currentTime + delay
   const o = ctx.createOscillator()
   const g = ctx.createGain()
@@ -35,7 +44,7 @@ export function playTone(ctx: AudioCtx, note: Note): void {
   o.frequency.setValueAtTime(from, t)
   o.frequency.exponentialRampToValueAtTime(to, t + dur)
   g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.01)
+  g.gain.exponentialRampToValueAtTime(scaledVol, t + 0.01)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
   o.connect(g).connect(ctx.destination)
   o.start(t)
@@ -43,6 +52,6 @@ export function playTone(ctx: AudioCtx, note: Note): void {
 }
 
 export function playSfx(name: SfxName, ctx: AudioCtx | null = audioContext()): void {
-  if (!ctx) return
-  for (const note of SFX[name]) playTone(ctx, note)
+  if (!ctx || !sfxEnabled || sfxVolume <= 0) return
+  for (const note of SFX[name]) playTone(ctx, note, sfxVolume)
 }

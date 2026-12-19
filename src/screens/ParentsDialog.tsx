@@ -1,16 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
+import { useGame } from '../app/game'
 import { voiceLabel } from '../audio/clips'
 import { rankVoices } from '../audio/voice'
 import { words } from '../content'
-import { resetDone } from '../lib/storage'
-import { useGame } from '../app/game'
+import { trickyWords } from '../game/progress'
+import { t } from '../lib/i18n'
+import {
+  activeProfile,
+  addProfile,
+  countDone,
+  deleteProfile,
+  resetDone,
+  setAudioSettings,
+  setDifficulty,
+  setReadMode,
+  setUiLang,
+  switchProfile,
+  type Difficulty,
+  type ReadMode,
+} from '../lib/storage'
 
-/** Voice settings and progress reset, for parents. */
 export function ParentsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { speaker, progress, updateProgress } = useGame()
+  const str = t(progress.uiLang)
+  const profile = activeProfile(progress)
   const ref = useRef<HTMLDialogElement>(null)
   const [, redraw] = useState(0)
   const [reset, setReset] = useState<'idle' | 'armed' | 'done'>('idle')
+  const [newName, setNewName] = useState('')
 
   useEffect(() => {
     const d = ref.current
@@ -27,51 +44,207 @@ export function ParentsDialog({ open, onClose }: { open: boolean; onClose: () =>
 
   useEffect(() => {
     if (reset !== 'armed') return
-    const t = setTimeout(() => setReset('idle'), 3000)
-    return () => clearTimeout(t)
+    const tmr = setTimeout(() => setReset('idle'), 3000)
+    return () => clearTimeout(tmr)
   }, [reset])
 
   const voices = rankVoices(speaker.voices())
   const m = speaker.manifest
+  const isRu = progress.uiLang === 'ru'
   const status: ['ok' | 'warn', string] =
     m && Object.keys(m.clips).length
       ? [
           'ok',
-          `Слова, буквы и предложения звучат из готовых записей (${Object.keys(m.clips).length} шт., голос ${voiceLabel(m.voice)}). Голос ниже нужен только для того, чего нет в записях.`,
+          isRu
+            ? `Готовые записи: ${Object.keys(m.clips).length} шт. (голос ${voiceLabel(m.voice)}).`
+            : `Дайын аудиожазбалар: ${Object.keys(m.clips).length} дана (${voiceLabel(m.voice)}).`,
         ]
       : {
-          kk: ['ok', 'Казахский голос найден: ' + speaker.voice?.name] as ['ok', string],
+          kk: [
+            'ok',
+            (isRu ? 'Казахский голос найден: ' : 'Қазақша дауыс табылды: ') + speaker.voice?.name,
+          ] as ['ok', string],
           ru: [
             'warn',
-            'Казахского голоса на этом устройстве нет. Пока звучит русский голос, поэтому Ә Ғ Қ Ң Ө Ұ Ү Һ І произносятся приблизительно.',
+            isRu
+              ? 'Казахского голоса нет. Звучит русский голос, специфические буквы произносятся приблизительно.'
+              : 'Құрылғыда қазақша дауыс жоқ. Орыс дауысы қолданылады.',
           ] as ['warn', string],
-          other: [
-            'warn',
-            `Выбран голос другого языка (${speaker.voice?.lang}). Казахские буквы могут звучать неточно.`,
-          ] as ['warn', string],
+          other: ['warn', `${speaker.voice?.lang}`] as ['warn', string],
           none: [
             'warn',
-            speaker.hasSpeechSynthesis
-              ? 'Голоса синтеза речи не найдены. Игра работает, но без озвучки слов.'
-              : 'Браузер не поддерживает синтез речи. Игра работает без озвучки слов.',
+            isRu ? 'Синтез речи недоступен. Игра работает без озвучки.' : 'Сөйлеу синтезі қолжетімсіз.',
           ] as ['warn', string],
         }[speaker.mode]
+
+  const doneCount = countDone(
+    progress,
+    words.map((w) => w.id),
+  )
+  const trickyCount = trickyWords(words, progress).length
 
   return (
     <dialog ref={ref} className="px" onClose={onClose}>
       <div className="dlg">
-        <h2>Для родителей</h2>
-        <p>
-          Прототип «Оқи бер»: {words.length} слов, два шага. Слово появляется целиком, буквы разлетаются,
-          ребёнок собирает его снова и затем вставляет в предложение. Гласные красные, согласные синие, как в
-          казахском «Әліппе».
-        </p>
+        <div className="dlg-head">
+          <h2>{str.parentsTitle}</h2>
+          <div className="seg-group" role="group" aria-label={str.langLabel}>
+            <button
+              type="button"
+              className={`seg ${progress.uiLang === 'kk' ? 'active' : ''}`}
+              onClick={() => updateProgress((p) => setUiLang(p, 'kk'))}
+            >
+              ҚАЗ
+            </button>
+            <button
+              type="button"
+              className={`seg ${progress.uiLang === 'ru' ? 'active' : ''}`}
+              onClick={() => updateProgress((p) => setUiLang(p, 'ru'))}
+            >
+              РУС
+            </button>
+          </div>
+        </div>
+        <p>{str.parentsDesc(words.length)}</p>
+
+        {/* Profiles */}
+        <label>{str.profilesTitle}</label>
+        <div className="profile-list">
+          {progress.profiles.map((pr) => (
+            <div key={pr.id} className={`profile-chip ${pr.id === profile.id ? 'active' : ''}`}>
+              <button
+                type="button"
+                className="profile-pick"
+                onClick={() => {
+                  updateProgress((p) => switchProfile(p, pr.id))
+                  setReset('idle')
+                }}
+              >
+                <span>{pr.avatar}</span> {pr.name}
+              </button>
+              {progress.profiles.length > 1 && (
+                <button
+                  type="button"
+                  className="profile-del"
+                  aria-label={str.deleteProfile}
+                  onClick={() => updateProgress((p) => deleteProfile(p, pr.id))}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="row compact">
+          <input
+            type="text"
+            className="text-input"
+            maxLength={16}
+            placeholder={str.newProfilePlaceholder}
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn ghost px"
+            onClick={() => {
+              if (!newName.trim()) return
+              updateProgress((p) => addProfile(p, newName))
+              setNewName('')
+            }}
+          >
+            {str.addProfile}
+          </button>
+        </div>
+        <p className="note">{str.profileStats(doneCount, trickyCount)}</p>
+
+        {/* Difficulty */}
+        <label>{str.difficultyTitle}</label>
+        <div className="choice-stack">
+          {(
+            [
+              ['easy', str.diffEasy],
+              ['medium', str.diffMedium],
+              ['hard', str.diffHard],
+            ] as [Difficulty, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`opt-btn ${profile.difficulty === id ? 'active' : ''}`}
+              onClick={() => updateProgress((p) => setDifficulty(p, id))}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/* Read mode */}
+        <label>{str.readModeTitle}</label>
+        <div className="seg-group full">
+          {(
+            [
+              ['syllables', str.modeSyllables],
+              ['letters', str.modeLetters],
+            ] as [ReadMode, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`seg ${profile.readMode === id ? 'active' : ''}`}
+              onClick={() => updateProgress((p) => setReadMode(p, id))}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/* Audio */}
+        <label>{str.audioTitle}</label>
+        <div className="audio-box">
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={progress.audio.sfx}
+              onChange={(e) => updateProgress((p) => setAudioSettings(p, { sfx: e.target.checked }))}
+            />
+            <span>{str.sfxToggle}</span>
+          </label>
+          <div className="slider-row">
+            <span>{str.voiceVol}</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.1}
+              value={progress.audio.voiceVolume}
+              onChange={(e) =>
+                updateProgress((p) => setAudioSettings(p, { voiceVolume: Number(e.target.value) }))
+              }
+            />
+          </div>
+          <div className="slider-row">
+            <span>{str.sfxVol}</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.1}
+              disabled={!progress.audio.sfx}
+              value={progress.audio.sfxVolume}
+              onChange={(e) =>
+                updateProgress((p) => setAudioSettings(p, { sfxVolume: Number(e.target.value) }))
+              }
+            />
+          </div>
+        </div>
+
         <div className={`voice-status ${status[0]}`}>{status[1]}</div>
-        <label htmlFor="voiceSel">Голос озвучки</label>
+        <label htmlFor="voiceSel">{str.voiceLabel}</label>
         <select
           id="voiceSel"
           disabled={!voices.length}
-          value={speaker.voice?.voiceURI ?? ''}
+          value={progress.voice}
           onChange={(e) => {
             const uri = e.target.value
             updateProgress((p) => ({ ...p, voice: uri }))
@@ -86,17 +259,20 @@ export function ParentsDialog({ open, onClose }: { open: boolean; onClose: () =>
               </option>
             ))
           ) : (
-            <option value="">Нет доступных голосов</option>
+            <option value="">{str.noVoices}</option>
           )}
         </select>
+
         <div className="row">
           <button
+            type="button"
             className="btn ghost px"
             onClick={() => void speaker.speak('Сәлем! Мен Ботамын. Бірге оқиық!')}
           >
-            Проверить голос
+            {str.testVoice}
           </button>
           <button
+            type="button"
             className="btn ghost px"
             onClick={() => {
               if (reset !== 'armed') return setReset('armed')
@@ -104,20 +280,13 @@ export function ParentsDialog({ open, onClose }: { open: boolean; onClose: () =>
               setReset('done')
             }}
           >
-            {reset === 'armed'
-              ? 'Нажмите ещё раз для сброса'
-              : reset === 'done'
-                ? 'Прогресс сброшен'
-                : 'Сбросить прогресс'}
+            {reset === 'armed' ? str.resetArmed : reset === 'done' ? str.resetDone : str.resetProgress}
           </button>
         </div>
-        <p className="note">
-          Если для фразы нет готовой записи, звучит синтез речи устройства. В версии для детей все записи
-          заменят голосом диктора-носителя языка.
-        </p>
+        <p className="note">{str.voiceNote}</p>
         <div className="row">
-          <button className="btn ochre px" onClick={onClose}>
-            Закрыть
+          <button type="button" className="btn ochre px" onClick={onClose}>
+            {str.close}
           </button>
         </div>
       </div>

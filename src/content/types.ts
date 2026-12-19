@@ -1,6 +1,7 @@
 /** Content types for src/content/words.json. tools/*.py read the same file. */
 
-export type CategoryId = 'animals' | 'family' | 'numbers' | 'nature' | 'home'
+export type CategoryId =
+  'animals' | 'family' | 'numbers' | 'nature' | 'home' | 'colors' | 'actions' | 'transport'
 
 /** How the picture acts out the word once it is built. */
 export type Act = 'fly' | 'walk' | 'bounce' | 'grow' | 'spin' | 'swim' | 'wobble' | 'glow'
@@ -28,6 +29,8 @@ export interface Word {
   fx?: Fx
   /** Sentence with the word in {braces}, e.g. "{Ит} үреді." */
   sentence: string
+  /** Optional explicit Kazakh syllables override, e.g. ["түй", "е"]. */
+  syllables?: string[]
 }
 
 export interface Content {

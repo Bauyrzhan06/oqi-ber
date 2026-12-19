@@ -6,10 +6,20 @@ A children's game for learning to read in Kazakh (ages 3–7). Prototype.
 
 1. The full word appears and is read aloud, then the letters scatter.
 2. The child drags the letters back into place. Each letter is voiced aloud.
-3. The assembled word is read letter by letter, then as a whole, while an illustration shows its meaning.
-4. The word is dragged (or tapped to select) into a sentence, and the sentence is read aloud.
+3. The assembled word is read syllable by syllable (or letter by letter), then as a whole, while an illustration shows its meaning.
+4. The word is dragged (or tapped to select) into a sentence, and the sentence is read aloud. Every word in the sentence can be tapped to hear it spoken.
 
-Vowels are red and consonants are blue, just like in the Kazakh "Әліппе" (primer). The host character is Bota the baby camel.
+Vowels are red and consonants are blue, just like in the Kazakh "Әліппе" (primer). The host character is Bota the baby camel, who unlocks wearable Kazakh accessories as the child reads more words.
+
+## Features
+
+- **95 Kazakh words** across 8 categories (animals, family, numbers 1–20, nature, home & food, colors, actions, transport), each with a 16×16 pixel illustration and pre-generated audio.
+- **3 difficulty levels**: Easy (letter silhouettes), Medium (blank slots), Hard (blank slots + distractor letters).
+- **Syllable & letter reading modes**: Kazakh syllabification (_буындап оқу_) with visual syllable grouping and per-syllable audio, plus classic letter-by-letter mode.
+- **Adaptive review**: tracks mistakes per word and offers a dedicated review mode for tricky words.
+- **Multiple child profiles & Bota rewards**: separate progress/settings per child and 8 unlockable rewards/accessories for Bota.
+- **Parental Gate & settings**: math parental gate for Google Play _Designed for Families_, KK/RU UI language toggle, independent voice/SFX volume & mute controls.
+- **Offline PWA**: bundled local fonts, `manifest.webmanifest`, and offline-first Service Worker (`public/sw.js`).
 
 ## Design
 

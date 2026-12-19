@@ -37,6 +37,7 @@ export class Speaker {
   private makeUtterance: (text: string) => SpeechSynthesisUtterance
   private resolve: (path: string) => string
   private unlocked = false
+  private volume = 1
 
   constructor(deps: SpeakerDeps = {}) {
     const ctx = deps.ctx ?? audioContext
@@ -52,6 +53,11 @@ export class Speaker {
 
   setManifest(manifest: Manifest | null): void {
     this.manifest = manifest
+  }
+
+  setVolume(vol: number): void {
+    this.volume = Math.max(0, Math.min(1, vol))
+    this.player.setVolume(this.volume)
   }
 
   /** Picks the voice again, e.g. after `voiceschanged` or a parent's choice. */
@@ -113,6 +119,7 @@ export class Speaker {
       u.lang = this.voice.lang
       u.rate = rate
       u.pitch = 1.08
+      u.volume = this.volume
       let done = false
       const finish = () => {
         if (done) return

@@ -56,10 +56,15 @@ export class ClipPlayer {
   private current: AudioBufferSourceNode | null = null
   private ctx: () => AudioCtx | null
   private fetcher: Fetch
+  private volume = 1
 
   constructor(ctx: () => AudioCtx | null, fetcher: Fetch = (url) => fetch(url)) {
     this.ctx = ctx
     this.fetcher = fetcher
+  }
+
+  setVolume(vol: number): void {
+    this.volume = Math.max(0, Math.min(1, vol))
   }
 
   load(url: string): Promise<Clip | null> {
@@ -86,7 +91,13 @@ export class ClipPlayer {
     return new Promise((resolve) => {
       const src = c.createBufferSource()
       src.buffer = clip.buffer
-      src.connect(c.destination)
+      if (this.volume < 0.999) {
+        const gain = c.createGain()
+        gain.gain.value = this.volume
+        src.connect(gain).connect(c.destination)
+      } else {
+        src.connect(c.destination)
+      }
       let done = false
       const finish = () => {
         if (!done) {

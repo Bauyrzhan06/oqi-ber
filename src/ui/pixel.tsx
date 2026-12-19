@@ -47,12 +47,22 @@ export function Logo() {
 export type BotaMood = 'happy' | 'hmm' | null
 
 /** Бота, pixelated. `mood` plays the hop or the head tilt once each time `moodKey` changes. */
-export function Bota({ mood, moodKey }: { mood: BotaMood; moodKey: number }) {
+export function Bota({
+  mood,
+  moodKey,
+  accessories = [],
+}: {
+  mood: BotaMood
+  moodKey: number
+  accessories?: readonly string[]
+}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const box = useRef<HTMLDivElement>(null)
+  const accKey = accessories.join(',')
   useEffect(() => {
-    if (canvas.current) void drawBota(canvas.current, 52)
-  }, [])
+    if (canvas.current) void drawBota(canvas.current, 52, accessories)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accKey])
   useEffect(() => {
     const el = box.current
     if (!el || !mood) return

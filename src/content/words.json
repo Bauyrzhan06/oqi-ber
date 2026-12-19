@@ -24,6 +24,21 @@
       "id": "home",
       "kk": "Үй мен тағам",
       "ru": "дом и еда"
+    },
+    {
+      "id": "colors",
+      "kk": "Түстер",
+      "ru": "цвета"
+    },
+    {
+      "id": "actions",
+      "kk": "Іс-әрекет",
+      "ru": "действия"
+    },
+    {
+      "id": "transport",
+      "kk": "Көлік",
+      "ru": "транспорт"
     }
   ],
   "words": [
@@ -423,6 +438,383 @@
       "emoji": "🍎",
       "act": "bounce",
       "sentence": "Мен {алма} жеймін."
+    },
+    {
+      "id": "qasqyr",
+      "word": "қасқыр",
+      "category": "animals",
+      "emoji": "🐺",
+      "act": "walk",
+      "sentence": "Далада {қасқыр} жортады."
+    },
+    {
+      "id": "tulki",
+      "word": "түлкі",
+      "category": "animals",
+      "emoji": "🦊",
+      "act": "walk",
+      "sentence": "Қу {түлкі} інге кірді."
+    },
+    {
+      "id": "qoian",
+      "word": "қоян",
+      "category": "animals",
+      "emoji": "🐰",
+      "act": "bounce",
+      "sentence": "Ақ {қоян} секіреді."
+    },
+    {
+      "id": "kirpi",
+      "word": "кірпі",
+      "category": "animals",
+      "emoji": "🦔",
+      "act": "wobble",
+      "sentence": "{Кірпі} алма тасиды."
+    },
+    {
+      "id": "baqa",
+      "word": "бақа",
+      "category": "animals",
+      "emoji": "🐸",
+      "act": "bounce",
+      "sentence": "Көлде {бақа} бақылдайды."
+    },
+    {
+      "id": "kobelek",
+      "word": "көбелек",
+      "category": "animals",
+      "emoji": "🦋",
+      "act": "fly",
+      "sentence": "Әдемі {көбелек} гүлге қонды."
+    },
+    {
+      "id": "tau",
+      "word": "тау",
+      "category": "nature",
+      "emoji": "🏔️",
+      "act": "grow",
+      "sentence": "Биік {тау} алыстан көрінеді."
+    },
+    {
+      "id": "agash",
+      "word": "ағаш",
+      "category": "nature",
+      "emoji": "🌳",
+      "act": "grow",
+      "sentence": "Аулада үлкен {ағаш} өседі."
+    },
+    {
+      "id": "bult",
+      "word": "бұлт",
+      "category": "nature",
+      "emoji": "☁️",
+      "act": "fly",
+      "sentence": "Аспанда ақ {бұлт} жүзеді."
+    },
+    {
+      "id": "zhuldyz",
+      "word": "жұлдыз",
+      "category": "nature",
+      "emoji": "⭐",
+      "act": "glow",
+      "fx": "stars",
+      "sentence": "Түнде {жұлдыз} жарқырайды."
+    },
+    {
+      "id": "zhanbyr",
+      "word": "жаңбыр",
+      "category": "nature",
+      "emoji": "🌧️",
+      "act": "wobble",
+      "fx": "drops",
+      "sentence": "Далада {жаңбыр} жауып тұр."
+    },
+    {
+      "id": "ozen",
+      "word": "өзен",
+      "category": "nature",
+      "emoji": "🏞️",
+      "act": "swim",
+      "fx": "drops",
+      "sentence": "Кең {өзен} ағып жатыр."
+    },
+    {
+      "id": "shop",
+      "word": "шөп",
+      "category": "nature",
+      "emoji": "🌿",
+      "act": "grow",
+      "sentence": "Көктемде жасыл {шөп} шығады."
+    },
+    {
+      "id": "sut",
+      "word": "сүт",
+      "category": "home",
+      "emoji": "🥛",
+      "act": "bounce",
+      "sentence": "Бала жылы {сүт} ішті."
+    },
+    {
+      "id": "bal",
+      "word": "бал",
+      "category": "home",
+      "emoji": "🍯",
+      "act": "glow",
+      "sentence": "Аю тәтті {бал} жейді."
+    },
+    {
+      "id": "kitap",
+      "word": "кітап",
+      "category": "home",
+      "emoji": "📖",
+      "act": "wobble",
+      "sentence": "Мен қызық {кітап} оқыдым."
+    },
+    {
+      "id": "qalam",
+      "word": "қалам",
+      "category": "home",
+      "emoji": "✏️",
+      "act": "spin",
+      "sentence": "Үстелде көк {қалам} жатыр."
+    },
+    {
+      "id": "ustel",
+      "word": "үстел",
+      "category": "home",
+      "emoji": "🪑",
+      "act": "bounce",
+      "sentence": "Бөлмеде ағаш {үстел} тұр."
+    },
+    {
+      "id": "kese",
+      "word": "кесе",
+      "category": "home",
+      "emoji": "🥣",
+      "act": "wobble",
+      "fx": "steam",
+      "sentence": "Әже {кесе} әкелді."
+    },
+    {
+      "id": "esik",
+      "word": "есік",
+      "category": "home",
+      "emoji": "🚪",
+      "act": "wobble",
+      "sentence": "Ағам {есік} ашты."
+    },
+    {
+      "id": "aq",
+      "word": "ақ",
+      "category": "colors",
+      "emoji": "⚪",
+      "act": "glow",
+      "sentence": "Қардың түсі {ақ}."
+    },
+    {
+      "id": "qara",
+      "word": "қара",
+      "category": "colors",
+      "emoji": "⚫",
+      "act": "bounce",
+      "sentence": "Мысықтың жүні {қара}."
+    },
+    {
+      "id": "qyzyl",
+      "word": "қызыл",
+      "category": "colors",
+      "emoji": "🔴",
+      "act": "glow",
+      "sentence": "Піскен алма {қызыл}."
+    },
+    {
+      "id": "kok",
+      "word": "көк",
+      "category": "colors",
+      "emoji": "🔵",
+      "act": "glow",
+      "sentence": "Бүгін аспан {көк}."
+    },
+    {
+      "id": "sary",
+      "word": "сары",
+      "category": "colors",
+      "emoji": "🟡",
+      "act": "spin",
+      "sentence": "Күзде жапырақ {сары}."
+    },
+    {
+      "id": "zhasyl",
+      "word": "жасыл",
+      "category": "colors",
+      "emoji": "🟢",
+      "act": "grow",
+      "sentence": "Жазда орман {жасыл}."
+    },
+    {
+      "id": "qonyr",
+      "word": "қоңыр",
+      "category": "colors",
+      "emoji": "🟤",
+      "act": "wobble",
+      "sentence": "Үлкен аю {қоңыр}."
+    },
+    {
+      "id": "qyzgylt",
+      "word": "қызғылт",
+      "category": "colors",
+      "emoji": "🩷",
+      "act": "glow",
+      "sentence": "Бақта {қызғылт} гүл ашылды."
+    },
+    {
+      "id": "oqi",
+      "word": "оқы",
+      "category": "actions",
+      "emoji": "📚",
+      "act": "bounce",
+      "sentence": "Кітапты мұқият {оқы}."
+    },
+    {
+      "id": "zhaz",
+      "word": "жаз",
+      "category": "actions",
+      "emoji": "✍️",
+      "act": "wobble",
+      "sentence": "Дәптерге әдемі {жаз}."
+    },
+    {
+      "id": "zhugir",
+      "word": "жүгір",
+      "category": "actions",
+      "emoji": "🏃",
+      "act": "walk",
+      "sentence": "Алаңда тез {жүгір}."
+    },
+    {
+      "id": "sekir",
+      "word": "секір",
+      "category": "actions",
+      "emoji": "🤸",
+      "act": "bounce",
+      "sentence": "Қоян сияқты {секір}."
+    },
+    {
+      "id": "kul",
+      "word": "күл",
+      "category": "actions",
+      "emoji": "😄",
+      "act": "bounce",
+      "sentence": "Қуанып қатты {күл}."
+    },
+    {
+      "id": "zhuz",
+      "word": "жүз",
+      "category": "actions",
+      "emoji": "🏊",
+      "act": "swim",
+      "fx": "drops",
+      "sentence": "Балық сияқты {жүз}."
+    },
+    {
+      "id": "ush",
+      "word": "ұш",
+      "category": "actions",
+      "emoji": "🕊️",
+      "act": "fly",
+      "sentence": "Құс сияқты биік {ұш}."
+    },
+    {
+      "id": "oina",
+      "word": "ойна",
+      "category": "actions",
+      "emoji": "⚽",
+      "act": "bounce",
+      "sentence": "Достарыңмен бірге {ойна}."
+    },
+    {
+      "id": "biile",
+      "word": "биле",
+      "category": "actions",
+      "emoji": "💃",
+      "act": "wobble",
+      "sentence": "Әнге қосылып {биле}."
+    },
+    {
+      "id": "sal",
+      "word": "сал",
+      "category": "actions",
+      "emoji": "🎨",
+      "act": "spin",
+      "sentence": "Қағазға сурет {сал}."
+    },
+    {
+      "id": "kolik",
+      "word": "көлік",
+      "category": "transport",
+      "emoji": "🚗",
+      "act": "walk",
+      "sentence": "Жолда қызыл {көлік} келеді."
+    },
+    {
+      "id": "ushaq",
+      "word": "ұшақ",
+      "category": "transport",
+      "emoji": "✈️",
+      "act": "fly",
+      "sentence": "Аспанда {ұшақ} ұшып барады."
+    },
+    {
+      "id": "poiyz",
+      "word": "пойыз",
+      "category": "transport",
+      "emoji": "🚆",
+      "act": "walk",
+      "fx": "steam",
+      "sentence": "Ұзын {пойыз} жолға шықты."
+    },
+    {
+      "id": "keme",
+      "word": "кеме",
+      "category": "transport",
+      "emoji": "🚢",
+      "act": "swim",
+      "fx": "drops",
+      "sentence": "Теңізде үлкен {кеме} жүзеді."
+    },
+    {
+      "id": "qaiyq",
+      "word": "қайық",
+      "category": "transport",
+      "emoji": "🛶",
+      "act": "swim",
+      "fx": "drops",
+      "sentence": "Көлде ағаш {қайық} бар."
+    },
+    {
+      "id": "avtobus",
+      "word": "автобус",
+      "category": "transport",
+      "emoji": "🚌",
+      "act": "walk",
+      "sentence": "Қалада сары {автобус} жүреді."
+    },
+    {
+      "id": "shana",
+      "word": "шана",
+      "category": "transport",
+      "emoji": "🛷",
+      "act": "walk",
+      "fx": "snow",
+      "sentence": "Қыста бала {шана} тебеді."
+    },
+    {
+      "id": "arba",
+      "word": "арба",
+      "category": "transport",
+      "emoji": "🛒",
+      "act": "walk",
+      "sentence": "Ат үлкен {арба} сүйрейді."
     }
   ],
   "phrases": {

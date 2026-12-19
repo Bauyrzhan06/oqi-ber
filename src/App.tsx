@@ -1,23 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GameContext, type Game } from './app/game'
 import type { Manifest } from './audio/clips'
+import { setSfxSettings } from './audio/sfx'
 import { Speaker } from './audio/speaker'
 import { words } from './content'
-import { nextWordIndex } from './game/progress'
+import { nextWordIndex, reviewWordIndex } from './game/progress'
 import { sitePath } from './lib/paths'
-import { loadProgress, saveProgress, isDone, type Progress } from './lib/storage'
+import { isDone, loadProgress, saveProgress, type Progress } from './lib/storage'
 import { cssUrl, wallpaperSvg } from './pixel/svg'
 import { Home } from './screens/Home'
+import { ParentalGate } from './screens/ParentalGate'
 import { ParentsDialog } from './screens/ParentsDialog'
 import { Play } from './screens/Play'
+import { RewardsDialog } from './screens/RewardsDialog'
 
-type Screen = { name: 'home' } | { name: 'play'; index: number }
+type Screen = { name: 'home' } | { name: 'play'; index: number; mode: 'normal' | 'review' }
 
 export default function App() {
   const speaker = useMemo(() => new Speaker({ resolve: sitePath }), [])
   const [progress, setProgress] = useState<Progress>(() => loadProgress())
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
+  const [gateOpen, setGateOpen] = useState(false)
   const [parents, setParents] = useState(false)
+  const [rewards, setRewards] = useState(false)
   const fx = useRef<HTMLDivElement>(null)
 
   const updateProgress = useCallback((f: (p: Progress) => Progress) => {
@@ -28,10 +33,15 @@ export default function App() {
     })
   }, [])
 
+  // Keep audio volume and SFX mute in sync with saved settings.
+  useEffect(() => {
+    setSfxSettings(progress.audio.sfx, progress.audio.sfxVolume)
+    speaker.setVolume(progress.audio.voiceVolume)
+  }, [progress.audio, speaker])
+
   useEffect(() => {
     document.body.style.backgroundImage = cssUrl(wallpaperSvg())
     document.body.style.backgroundSize = '120px 72px'
-    // Browsers only allow sound after a tap.
     const unlock = () => speaker.unlock()
     document.addEventListener('pointerdown', unlock, { capture: true, once: true })
     speaker.pickVoice(progress.voice)
@@ -59,17 +69,23 @@ export default function App() {
     speaker.stop()
     setScreen({ name: 'home' })
   }, [speaker])
-  const play = (index: number) => setScreen({ name: 'play', index })
+  const play = (index: number, mode: 'normal' | 'review' = 'normal') =>
+    setScreen({ name: 'play', index, mode })
   const index = screen.name === 'play' ? screen.index : -1
+  const mode = screen.name === 'play' ? screen.mode : 'normal'
   const progressRef = useRef(progress)
   useEffect(() => {
     progressRef.current = progress
   }, [progress])
+
   const onNext = useCallback(() => {
-    const i = nextWordIndex(words, index, progressRef.current)
+    const i =
+      mode === 'review'
+        ? reviewWordIndex(words, index, progressRef.current)
+        : nextWordIndex(words, index, progressRef.current)
     if (i === null) goHome()
-    else setScreen({ name: 'play', index: i })
-  }, [index, goHome])
+    else setScreen({ name: 'play', index: i, mode })
+  }, [index, mode, goHome])
 
   return (
     <GameContext value={game}>
@@ -77,15 +93,29 @@ export default function App() {
         <Home
           onPlay={() => {
             const i = words.findIndex((w) => !isDone(progress, w.id))
-            play(i < 0 ? Math.floor(Math.random() * words.length) : i)
+            play(i < 0 ? Math.floor(Math.random() * words.length) : i, 'normal')
           }}
-          onWord={play}
-          onParents={() => setParents(true)}
+          onReview={() => {
+            const i = reviewWordIndex(words, -1, progress)
+            if (i !== null) play(i, 'review')
+          }}
+          onWord={(i) => play(i, 'normal')}
+          onRewards={() => setRewards(true)}
+          onParents={() => setGateOpen(true)}
         />
       ) : (
-        <Play key={screen.index} index={screen.index} onHome={goHome} onNext={onNext} />
+        <Play key={`${screen.index}-${screen.mode}`} index={screen.index} onHome={goHome} onNext={onNext} />
       )}
+      <ParentalGate
+        open={gateOpen}
+        onPass={() => {
+          setGateOpen(false)
+          setParents(true)
+        }}
+        onClose={() => setGateOpen(false)}
+      />
       <ParentsDialog open={parents} onClose={() => setParents(false)} />
+      <RewardsDialog open={rewards} onClose={() => setRewards(false)} />
       <div className="fx-layer" ref={fx} aria-hidden="true" />
     </GameContext>
   )

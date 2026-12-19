@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useGame, type StageControls } from '../app/game'
 import { categoryPosition, words } from '../content'
 import { allDone } from '../game/progress'
-import { markDone } from '../lib/storage'
-import { useGame, type StageControls } from '../app/game'
+import { activeProfile, markDone, recordMistake } from '../lib/storage'
 import { Bota, HomeIcon, SceneCanvas, SpeakerIcon, type BotaMood } from '../ui/pixel'
 import { BuildStage } from './BuildStage'
 import { SentenceStage } from './SentenceStage'
@@ -11,6 +11,7 @@ type Phase = 'build' | 'sentence'
 
 export function Play({ index, onHome, onNext }: { index: number; onHome: () => void; onNext: () => void }) {
   const { updateProgress, progress } = useGame()
+  const profile = activeProfile(progress)
   const word = words[index]
   const pos = categoryPosition(word)
   const [phase, setPhase] = useState<Phase>('build')
@@ -40,6 +41,10 @@ export function Play({ index, onHome, onNext }: { index: number; onHome: () => v
     () => setNext({ label: 'Әрі қарай →', action: () => setPhase('sentence') }),
     [],
   )
+  const onMistake = useCallback(
+    () => updateProgress((p) => recordMistake(p, word.id)),
+    [updateProgress, word.id],
+  )
   const solved = useCallback(() => updateProgress((p) => markDone(p, word.id)), [updateProgress, word.id])
   const sentenceDone = useCallback(() => {
     const finished = allDone(words, markDone(progressRef.current, word.id))
@@ -63,19 +68,28 @@ export function Play({ index, onHome, onNext }: { index: number; onHome: () => v
       <div className="board px">
         <SceneCanvas />
         {phase === 'build' ? (
-          <BuildStage key={`b-${word.id}`} word={word} controls={controls} onDone={builtDone} />
+          <BuildStage
+            key={`b-${word.id}-${profile.difficulty}-${profile.readMode}`}
+            word={word}
+            difficulty={profile.difficulty}
+            readMode={profile.readMode}
+            controls={controls}
+            onMistake={onMistake}
+            onDone={builtDone}
+          />
         ) : (
           <SentenceStage
             key={`s-${word.id}`}
             word={word}
             controls={controls}
+            onMistake={onMistake}
             onSolved={solved}
             onDone={sentenceDone}
           />
         )}
       </div>
       <div className="footbar">
-        <Bota mood={mood.mood} moodKey={mood.key} />
+        <Bota mood={mood.mood} moodKey={mood.key} accessories={profile.accessories} />
         <div className="bubble px" aria-live="polite">
           {bubble}
         </div>

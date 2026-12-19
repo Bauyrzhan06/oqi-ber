@@ -75,8 +75,9 @@ describe('content/words.json', () => {
 
   it('numbers words within their category', () => {
     const byId = (id: string) => words.find((w) => w.id === id)!
-    expect(categoryPosition(byId('it'))).toMatchObject({ n: 1, of: 9 })
-    expect(categoryPosition(byId('balyq'))).toMatchObject({ n: 9, of: 9 })
+    const animalsCount = words.filter((w) => w.category === 'animals').length
+    expect(categoryPosition(byId('it'))).toMatchObject({ n: 1, of: animalsCount })
+    expect(categoryPosition(byId('balyq'))).toMatchObject({ n: 9, of: animalsCount })
     expect(categoryPosition(byId('ana'))).toMatchObject({ n: 1, of: 10 })
     expect(categoryPosition(byId('alma')).category.id).toBe('home')
     for (const c of categories) {

@@ -1,8 +1,27 @@
 import type { Word } from '../content'
-import { isDone, type Progress } from '../lib/storage'
+import { activeProfile, isDone, type Progress } from '../lib/storage'
 
 export function allDone(words: readonly Word[], progress: Progress): boolean {
   return words.every((w) => isDone(progress, w.id))
+}
+
+/** Words the child made mistakes on, sorted from hardest to easiest. */
+export function trickyWords(words: readonly Word[], progress: Progress): Word[] {
+  const stats = activeProfile(progress).stats
+  return words
+    .filter((w) => (stats[w.id]?.mistakes ?? 0) > 0)
+    .sort((a, b) => (stats[b.id]?.mistakes ?? 0) - (stats[a.id]?.mistakes ?? 0))
+}
+
+/**
+ * Picks the best word to review (highest mistake count, avoiding `current` if possible).
+ * Returns null if there are no tricky words.
+ */
+export function reviewWordIndex(words: readonly Word[], current: number, progress: Progress): number | null {
+  const tricky = trickyWords(words, progress)
+  if (tricky.length === 0) return null
+  const pick = tricky.find((w) => words.indexOf(w) !== current) ?? tricky[0]
+  return words.indexOf(pick)
 }
 
 /**

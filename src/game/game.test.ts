@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { plainSentence, words } from '../content'
 import { seeded } from '../lib/random'
-import { emptyProgress, markDone } from '../lib/storage'
+import { emptyProgress, markDone, recordMistake } from '../lib/storage'
+import { distractorLetters } from './difficulty'
 import { clampToStage, letterSize, nearestSlot, scatter, swing } from './layout'
-import { nextWordIndex } from './progress'
+import { nextWordIndex, reviewWordIndex, trickyWords } from './progress'
+import { REWARDS, nextReward, unlockedRewards } from './rewards'
 import {
   choicesFor,
   estimatedHighlightTimes,
@@ -135,16 +137,41 @@ describe('next word', () => {
 
   it('wraps to unread words earlier in the category, then to other categories', () => {
     const animals = words.filter((w) => w.category === 'animals').map((w) => w.id)
+    const lastAnimal = animals.at(-1)!
     let p = emptyProgress()
     for (const id of animals.slice(1)) p = markDone(p, id)
-    expect(nextWordIndex(words, idx('balyq'), p)).toBe(idx('it'))
+    expect(nextWordIndex(words, idx(lastAnimal), p)).toBe(idx('it'))
     p = markDone(p, 'it')
-    expect(nextWordIndex(words, idx('balyq'), p)).toBe(idx('balyq') + 1)
+    expect(nextWordIndex(words, idx(lastAnimal), p)).toBe((idx(lastAnimal) + 1) % words.length)
   })
 
   it('returns null when everything is read', () => {
     let p = emptyProgress()
     for (const w of words) p = markDone(p, w.id)
     expect(nextWordIndex(words, 0, p)).toBeNull()
+  })
+
+  it('ranks tricky words by mistakes for adaptive review', () => {
+    let p = emptyProgress()
+    p = recordMistake(p, 'at')
+    p = recordMistake(recordMistake(p, 'qus'), 'qus')
+    expect(trickyWords(words, p).map((w) => w.id)).toEqual(['qus', 'at'])
+    expect(reviewWordIndex(words, -1, p)).toBe(idx('qus'))
+    expect(reviewWordIndex(words, idx('qus'), p)).toBe(idx('at'))
+  })
+})
+
+describe('difficulty & rewards', () => {
+  it('picks distractor letters not in the target word', () => {
+    const d = distractorLetters('алма', ['а', 'л', 'м', 'б', 'с', 'о', 'ө', 'т'], 2, seeded(3))
+    expect(d).toHaveLength(2)
+    for (const ch of d) expect('алма').not.toContain(ch)
+  })
+
+  it('unlocks rewards progressively as words are completed', () => {
+    expect(unlockedRewards(0)).toHaveLength(0)
+    expect(nextReward(0)?.id).toBe(REWARDS[0].id)
+    expect(unlockedRewards(10).length).toBeGreaterThanOrEqual(2)
+    expect(nextReward(999)).toBeNull()
   })
 })
