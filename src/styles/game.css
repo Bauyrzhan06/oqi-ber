@@ -185,26 +185,14 @@ button.px:active {
   height: auto;
 }
 .hero h1 {
-  font-family: var(--f-pixel);
-  font-weight: 400;
   font-size: clamp(1.7rem, 7.4vw, 2.6rem);
-  line-height: 1.15;
   margin: 0;
-  color: var(--cream-hi);
-  text-shadow:
-    3px 0 0 var(--brown),
-    -3px 0 0 var(--brown),
-    0 3px 0 var(--brown),
-    0 -3px 0 var(--brown),
-    3px 3px 0 var(--brown),
-    -3px 3px 0 var(--brown),
-    3px -3px 0 var(--brown),
-    -3px -3px 0 var(--brown),
-    0 7px 0 var(--brown);
 }
-.hero h1 em {
-  font-style: normal;
-  color: var(--ochre);
+/* The title is pixel art (titleSvg) so every Kazakh letter, Қ's tail included, is drawn in full. */
+.hero h1 svg {
+  display: block;
+  height: 2.75em;
+  width: auto;
 }
 .hero .sub {
   display: inline-block;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { words } from '../content'
+import { categoryPosition, words } from '../content'
 import { allDone } from '../game/progress'
 import { markDone } from '../lib/storage'
 import { useGame, type StageControls } from '../app/game'
@@ -12,6 +12,7 @@ type Phase = 'build' | 'sentence'
 export function Play({ index, onHome, onNext }: { index: number; onHome: () => void; onNext: () => void }) {
   const { updateProgress, progress } = useGame()
   const word = words[index]
+  const pos = categoryPosition(word)
   const [phase, setPhase] = useState<Phase>('build')
   const [bubble, setBubble] = useState('')
   const [mood, setMood] = useState<{ mood: BotaMood; key: number }>({ mood: null, key: 0 })
@@ -55,8 +56,8 @@ export function Play({ index, onHome, onNext }: { index: number; onHome: () => v
           <span className={`step px ${phase === 'build' ? 'on' : 'done'}`}>Сөз</span>
           <span className={`step px ${phase === 'sentence' ? 'on' : ''}`}>Сөйлем</span>
         </div>
-        <span className="count">
-          {index + 1}/{words.length}
+        <span className="count" aria-label={`${pos.category.kk}: ${pos.n} / ${pos.of}`}>
+          {pos.n}/{pos.of}
         </span>
       </div>
       <div className="board px">
