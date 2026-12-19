@@ -15,14 +15,14 @@ const CARD_COLORS = ['bg-cream-hi', 'bg-sand', 'bg-[#F6D3C2]', 'bg-[#CDE7DF]']
 
 /**
  * Step 1 placeholder: the home screen's word list, rendered from the typed content.
- * The real screens are ported in the next steps; until then the full game is in legacy/index.html.
+ * The real screens are ported in the next steps; until then the full game is in the root index.html.
  */
 export default function App() {
   return (
     <main className="mx-auto max-w-5xl p-4">
       <header className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="font-pixel text-2xl text-brown">ОҚИ БЕР</h1>
-        <a className="px-box bg-ochre px-3 py-1 font-bold" href="./legacy/">
+        <a className="px-box bg-ochre px-3 py-1 font-bold" href="../">
           ▶ Ойнау (ескі нұсқа)
         </a>
       </header>

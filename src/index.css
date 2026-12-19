@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Palette from Kazakh ornament, the same values as the --vars in legacy/index.html.
+/* Palette from Kazakh ornament, the same values as the --vars in the root index.html.
    Each colour becomes a Tailwind utility: bg-ochre, text-ink, border-brown, ... */
 @theme {
   --color-ink: #3b1d0e;
