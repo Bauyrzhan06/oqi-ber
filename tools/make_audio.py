@@ -21,14 +21,9 @@ import content
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'audio')
 
-VOWELS = set('аәеёиіоөуұүыэюя')
-# How each consonant is voiced when a word is sounded out.
-# Continuants are held ("ммм"); stops get a short vowel, back or front to match Kazakh harmony.
-LETTER_SAY = {
-    'б': 'бы', 'в': 'вы', 'г': 'гі', 'ғ': 'ғы', 'д': 'ды', 'ж': 'жжж', 'з': 'ззз', 'й': 'йы',
-    'к': 'кі', 'қ': 'қы', 'л': 'ллл', 'м': 'ммм', 'н': 'ннн', 'ң': 'ың', 'п': 'пы', 'р': 'ры',
-    'с': 'ссс', 'т': 'ты', 'ф': 'ффф', 'х': 'хы', 'һ': 'һы', 'ц': 'цы', 'ч': 'чы', 'ш': 'шшш', 'щ': 'щщщ',
-}
+# Vowels and the way each consonant is voiced when a word is sounded out live in src/content/letters.json,
+# shared with the game. Continuants are held ("ммм"); stops get a short vowel, back or front to match Kazakh harmony.
+VOWELS, LETTER_SAY = content.vowels(), content.letter_say()
 TRANSLIT = dict(zip('аәбвгғдеёжзийкқлмнңоөпрстуұүфхһцчшщъыіьэюя',
     ['a','ae','b','v','g','gh','d','e','yo','zh','z','i','j','k','q','l','m','n','ng','o','oe','p','r','s','t',
      'u','uu','ue','f','kh','h','ts','ch','sh','shch','','y','ih','','e','yu','ya']))
