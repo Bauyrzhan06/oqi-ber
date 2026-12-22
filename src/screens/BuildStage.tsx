@@ -17,11 +17,16 @@ import {
   type Body,
   type Spring,
 } from '../game/spring'
-import { INTRO_MS, blow, gustReaches } from '../game/wind'
+import { INTRO_MS, knock, runnerReaches } from '../game/wind'
+import { glance } from '../game/look'
 import { pick, wait } from '../lib/random'
 import type { Difficulty, ReadMode } from '../lib/storage'
 import { confetti, dust, flash, particles, reducedMotion, windGust } from '../ui/effects'
+import { Eyes } from '../ui/Eyes'
+import { turnEyes } from '../ui/turnEyes'
+import { letterTop, readingFont } from '../ui/glyphs'
 import { FrameLoop } from '../ui/loop'
+import { botaRun, gallopFrames, runnerWidth } from '../ui/run'
 import { WordPicture } from '../ui/pictures'
 
 interface Slot {
@@ -58,6 +63,9 @@ interface Drag {
   sx: number
   sy: number
   lx: number
+  /** Stage corner on the screen, to turn finger positions into stage positions. */
+  left: number
+  top: number
   /** Where the finger holds the letter; the letter itself follows on a spring. */
   x: number
   y: number
@@ -71,7 +79,7 @@ const CHANT_PAUSE_MS = 950
 const ALL_LETTERS = [...new Set(words.flatMap((w) => lettersOf(w.word)))]
 
 /**
- * Step 1: the word appears whole and is read aloud, the steppe wind carries its letters off, and the
+ * Step 1: the word appears whole and is read aloud, Бота gallops through and knocks its letters off, and the
  * child brings each one back. Letters move on springs (game/spring.ts) and say their sound while held.
  * Three levels: grey letters to follow, empty places, empty places plus two extra letters.
  */
@@ -79,6 +87,7 @@ export const BuildStage = memo(function BuildStage({
   word,
   difficulty,
   readMode,
+  accessories,
   controls,
   onMistake,
   onDone,
@@ -86,6 +95,8 @@ export const BuildStage = memo(function BuildStage({
   word: Word
   difficulty: Difficulty
   readMode: ReadMode
+  /** What Бота wears when she runs in. */
+  accessories: readonly string[]
   controls: StageControls
   onMistake: () => void
   /** Called once the word is built and praised: show the button to the sentence. */
@@ -140,14 +151,15 @@ export const BuildStage = memo(function BuildStage({
     const calm = reducedMotion()
 
     let alive = true
-    /** 'wait' ignores touches, 'wind' can be cut short by one, 'play' is the child's turn. */
-    let phase: 'wait' | 'wind' | 'play' = 'wait'
+    /** 'wait' ignores touches, 'run' can be cut short by one, 'play' is the child's turn. */
+    let phase: 'wait' | 'run' | 'play' = 'wait'
     let drag: Drag | null = null
     let size = 64
     let hintTimer = 0
     let seq = 0
     let needsLayout = false
-    let stopGust = () => {}
+    let stopRun = () => {}
+    const gallop = gallopFrames(accessories)
     const timers = new Set<number>()
 
     function later(ms: number, f: () => void) {
@@ -158,7 +170,10 @@ export const BuildStage = memo(function BuildStage({
       timers.add(id)
     }
     const speak = (t: string, rate = 0.8) => speaker.speak(t, { rate })
-    const hop = (t: Tile) => flash(t.el, 'glow', 520, ['jelly', 'land'])
+    const hop = (t: Tile) => {
+      flash(t.el, 'glow', 520, ['jelly', 'land'])
+      flash(t.el, 'joy', 620, ['wow'])
+    }
     const jelly = (el: Element) => flash(el, 'jelly', 600, ['land', 'glow'])
 
     const loop = new FrameLoop((dt) => {
@@ -174,6 +189,29 @@ export const BuildStage = memo(function BuildStage({
     function send(t: Tile, x: number, y: number, spring: Spring) {
       aim(t.body, x, y, spring)
       loop.wake()
+    }
+
+    /** Eyes sit just above the ink of their own letter, whatever its height. */
+    function seatEyes() {
+      for (const t of tiles) t.el.style.setProperty('--eye', letterTop(t.ch).toFixed(3))
+    }
+    const ahead = () => tiles.forEach((t) => turnEyes(t.el, { x: 0, y: 0 }))
+    /** The held letter looks at its place (or where it is going, if that would give the place away). */
+    function followFinger(d: Drag, e: PointerEvent) {
+      const fx = e.clientX - d.left
+      const fy = e.clientY - d.top
+      for (const t of tiles) {
+        const cx = t.body.x + t.w / 2
+        const cy = t.body.y + t.h * 0.3
+        if (t !== d.t) turnEyes(t.el, glance(fx - cx, fy - cy, t.w * 0.5))
+        else {
+          const s = difficulty === 'easy' ? slots.find((s) => !s.tile && s.ch === t.ch) : undefined
+          const to = s
+            ? glance(s.x + s.w / 2 - cx, s.y + s.h * 0.3 - cy, t.w * 0.3)
+            : glance(d.t.body.vx, d.t.body.vy, 60)
+          if (s || to.x || to.y) turnEyes(t.el, to)
+        }
+      }
     }
 
     function layout() {
@@ -256,6 +294,7 @@ export const BuildStage = memo(function BuildStage({
       t.el.classList.remove('idle')
       send(t, s.x, s.y, SPRINGS.land)
       flash(t.el, 'land', 500, ['jelly', 'glow'])
+      flash(t.el, 'joy', 1200, ['wow'])
       dust(stage, s.x + s.w / 2, s.y + s.h * 0.85)
       playSfx('snap', slots.filter((x) => x.tile).length - 1)
       resetHint()
@@ -269,6 +308,7 @@ export const BuildStage = memo(function BuildStage({
       controls.bota('hmm')
       controls.say('Тағы көрейік!')
       jelly(t.el)
+      flash(t.el, 'wow', 450, ['joy'])
       onMistake()
       t.misses++
     }
@@ -320,6 +360,7 @@ export const BuildStage = memo(function BuildStage({
       if (!live()) return
       stage.querySelectorAll('.syl-arc').forEach((x) => x.remove())
       stage.classList.add('built')
+      own.forEach((t) => t.el.classList.add('proud'))
       reveal.classList.add('show')
       slots.forEach((s, k) => later(k * 60, () => hop(s.tile!)))
       playSfx('win')
@@ -338,12 +379,13 @@ export const BuildStage = memo(function BuildStage({
       onDone()
     }
 
-    /** Lets the wind take a letter from its place, or blow an extra one in from outside. */
-    function blowAway(t: Tile) {
+    /** Sends a letter flying from its place, or an extra one in from outside, in Бота's wake. */
+    function throwOff(t: Tile) {
       if (t.placed) {
         t.placed.tile = null
         t.placed = null
-        blow(t.body)
+        knock(t.body)
+        flash(t.el, 'wow', 700, ['joy'])
       } else if (t.el.classList.contains('gone')) {
         t.el.classList.remove('gone')
         t.body.x = -t.w - 20
@@ -356,6 +398,7 @@ export const BuildStage = memo(function BuildStage({
     }
     function startPlay() {
       phase = 'play'
+      ahead()
       if (needsLayout) layout()
       controls.say('Әріптерді орнына қой')
       resetHint()
@@ -378,22 +421,36 @@ export const BuildStage = memo(function BuildStage({
       if (!live()) return
       await wait(250)
       if (!live()) return
-      phase = 'wind'
-      controls.bota('excited')
-      playSfx('wind')
-      stopGust = windGust(stage)
+      const frames = await gallop
+      if (!live()) return
+      phase = 'run'
+      playSfx('stampede')
+      if (!calm) {
+        const stopWind = windGust(stage)
+        const stopBota = botaRun(stage, frames, slots[0].y + slots[0].h)
+        controls.botaAway(true)
+        stopRun = () => {
+          stopWind()
+          stopBota()
+          controls.botaAway(false)
+        }
+        later(INTRO_MS, () => controls.botaAway(false))
+        own.forEach((t) => turnEyes(t.el, { x: -1, y: 0 }))
+      }
       const W = stage.clientWidth
-      own.forEach((t) => later(gustReaches(t.body.x + t.w / 2, W), () => blowAway(t)))
-      extras.forEach((t, k) => later(120 + k * 160, () => blowAway(t)))
+      const w = runnerWidth(W)
+      own.forEach((t) => later(runnerReaches(t.body.x + t.w / 2, W, w), () => throwOff(t)))
+      extras.forEach((t, k) => later(350 + k * 160, () => throwOff(t)))
       await wait(calm ? 500 : INTRO_MS)
-      if (!live() || phase !== 'wind') return
+      if (!live() || phase !== 'run') return
       startPlay()
       void speak('Әріптерді орнына қой', 0.85)
     }
-    /** A child who already reaches for a letter does not have to wait for the wind to finish. */
-    function skipWind() {
+    /** A child who already reaches for a letter does not have to wait for the run to finish. */
+    function skipRun() {
       seq++
-      tiles.forEach(blowAway)
+      stopRun()
+      tiles.forEach(throwOff)
       startPlay()
     }
 
@@ -413,7 +470,7 @@ export const BuildStage = memo(function BuildStage({
     function onDown(e: PointerEvent) {
       if (drag) return // a second finger or a resting palm
       const el = e.target as Element
-      if (phase === 'wind') skipWind()
+      if (phase === 'run') skipRun()
       if (phase !== 'play') return
       const t = tileOf(el.closest('.tile'))
       if (!t) {
@@ -432,6 +489,7 @@ export const BuildStage = memo(function BuildStage({
       e.preventDefault()
       t.el.setPointerCapture(e.pointerId)
       clearHint()
+      const stageBox = stage.getBoundingClientRect()
       drag = {
         t,
         id: e.pointerId,
@@ -440,6 +498,8 @@ export const BuildStage = memo(function BuildStage({
         sx: e.clientX,
         sy: e.clientY,
         lx: e.clientX,
+        left: stageBox.left,
+        top: stageBox.top,
         x: t.body.x,
         y: t.body.y,
         moved: false,
@@ -475,6 +535,7 @@ export const BuildStage = memo(function BuildStage({
         hot?.el.classList.add('hot')
         d.hot = hot
       }
+      followFinger(d, e)
       controls.look({ x: e.clientX, y: e.clientY })
     }
     function onUp(e: PointerEvent) {
@@ -484,6 +545,7 @@ export const BuildStage = memo(function BuildStage({
       d.hot?.el.classList.remove('hot')
       d.t.el.classList.remove('drag')
       d.t.body.ts = 1
+      ahead()
       controls.look(null)
       const to = d.moved && e.type === 'pointerup' ? target(d) : null
       if (to?.right) return placeTile(d.t, to.slot)
@@ -519,12 +581,14 @@ export const BuildStage = memo(function BuildStage({
       }
       clearTimeout(rz)
       rz = window.setTimeout(() => {
-        // Turning the phone mid-drag or mid-wind: lay out as soon as that is over.
-        if (drag || phase === 'wind') needsLayout = true
+        // Turning the phone mid-drag or mid-run: lay out as soon as that is over.
+        if (drag || phase === 'run') needsLayout = true
         else layout()
       }, 120)
     })
     ro.observe(stage)
+    seatEyes()
+    void readingFont().then(() => alive && seatEyes())
     controls.onListen(() => void speaker.speak(word.word, { rate: 0.75 }))
     speaker.preload([
       word.word,
@@ -540,7 +604,7 @@ export const BuildStage = memo(function BuildStage({
     return () => {
       alive = false
       loop.stop()
-      stopGust()
+      stopRun()
       clearHint()
       clearTimeout(rz)
       timers.forEach(clearTimeout)
@@ -590,7 +654,10 @@ export const BuildStage = memo(function BuildStage({
           data-extra={spec.extra ? '1' : '0'}
           aria-label={spec.ch}
         >
-          <span>{spec.ch}</span>
+          <span>
+            {spec.ch}
+            <Eyes />
+          </span>
         </button>
       ))}
     </div>

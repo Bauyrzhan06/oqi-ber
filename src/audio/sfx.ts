@@ -52,6 +52,16 @@ export const SFX = {
   pick: () => pluck(392),
   tap: () => marimba(scaleNote(2), 0, 0.09),
   wind: () => [wind(1, 0.16)],
+  /** Hooves on the steppe, coming and going. */
+  stampede: () =>
+    Array.from({ length: 10 }, (_, i): Note => ({
+      type: 'sine',
+      from: i % 2 ? 150 : 190,
+      to: 70,
+      dur: 0.08,
+      vol: 0.06 + 0.09 * Math.sin(((i + 1) / 11) * Math.PI),
+      delay: i * 0.095,
+    })),
   pop: () => [{ type: 'sine', from: 300, to: 640, dur: 0.12, vol: 0.09 }],
   /** Each letter in place is one note higher, so a finished word is a little tune. */
   snap: (step = 0) => marimba(scaleNote(step)),

@@ -1,8 +1,6 @@
 import { crisp } from './crisp'
 
 const BODY = `
-  <rect x="34" y="76" width="8" height="30" rx="4" fill="#B87A42"/><rect x="46" y="78" width="8" height="28" rx="4" fill="#E0A766"/>
-  <rect x="68" y="78" width="8" height="28" rx="4" fill="#B87A42"/><rect x="80" y="76" width="8" height="30" rx="4" fill="#E0A766"/>
   <path d="M27 70 q-9 5 -6 16" stroke="#B87A42" stroke-width="5" fill="none" stroke-linecap="round"/>
   <ellipse cx="58" cy="72" rx="33" ry="17" fill="#E0A766"/><ellipse cx="55" cy="56" rx="18" ry="16" fill="#E0A766"/>
   <rect x="38" y="56" width="34" height="15" fill="#B5371F"/>
@@ -20,9 +18,27 @@ export interface BotaPose {
   mouth: 'calm' | 'smile' | 'open'
   /** Ear pricked up. */
   ear: boolean
+  /** Standing, or one of the two strides of a gallop. */
+  gait: 'stand' | 'a' | 'b'
 }
 
-export const CALM: BotaPose = { lookX: 0, lookY: 0, eyes: 'open', mouth: 'smile', ear: false }
+export const CALM: BotaPose = { lookX: 0, lookY: 0, eyes: 'open', mouth: 'smile', ear: false, gait: 'stand' }
+
+/** [x, y, height, colour, swing in a gallop]: far legs are darker. */
+const LEGS: readonly [number, number, number, string, number][] = [
+  [34, 76, 30, '#B87A42', 34],
+  [46, 78, 28, '#E0A766', -30],
+  [68, 78, 28, '#B87A42', -34],
+  [80, 76, 30, '#E0A766', 32],
+]
+
+function legs(gait: BotaPose['gait']): string {
+  const side = { stand: 0, a: 1, b: -1 }[gait]
+  return LEGS.map(([x, y, h, fill, swing]) => {
+    const turn = side ? ` transform="rotate(${side * swing} ${x + 4} ${y + 2})"` : ''
+    return `<rect x="${x}" y="${y}" width="8" height="${h}" rx="4" fill="${fill}"${turn}/>`
+  }).join('')
+}
 
 function face(p: BotaPose): string {
   const ear = `<ellipse cx="96" cy="20" rx="4" ry="6.5" fill="#B87A42" transform="rotate(${p.ear ? 14 : -20} 97 24)"/>`
@@ -54,7 +70,7 @@ const ACCESSORY_LAYERS: Record<string, string> = {
 /** Бота the baby camel, drawn as a vector and pixelated when shown (130×112). */
 export function botaSvg(accessories: readonly string[] = [], pose: BotaPose = CALM): string {
   const extra = accessories.map((id) => ACCESSORY_LAYERS[id] ?? '').join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="130" height="112" viewBox="0 0 130 112">${BODY}${face(pose)}${extra}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="130" height="112" viewBox="0 0 130 112">${legs(pose.gait)}${BODY}${face(pose)}${extra}</svg>`
 }
 
 const BOTA_ASPECT = 112 / 130

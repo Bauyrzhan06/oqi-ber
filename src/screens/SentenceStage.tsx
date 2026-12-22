@@ -3,6 +3,7 @@ import { useGame, type StageControls } from '../app/game'
 import { playSfx } from '../audio/sfx'
 import { plainSentence, words, type Word } from '../content'
 import { DRAG_THRESHOLD, MAGNET } from '../game/layout'
+import { glance } from '../game/look'
 import { overBlank, sentencePuzzle, splitSentence, splitTail, tokenRanges } from '../game/sentence'
 import {
   SPRINGS,
@@ -18,6 +19,8 @@ import {
 import { wait } from '../lib/random'
 import type { Difficulty } from '../lib/storage'
 import { confetti, dust, flash, reducedMotion } from '../ui/effects'
+import { Eyes } from '../ui/Eyes'
+import { turnEyes } from '../ui/turnEyes'
 import { readAlong } from '../ui/karaoke'
 import { FrameLoop } from '../ui/loop'
 import { WordPicture } from '../ui/pictures'
@@ -50,6 +53,8 @@ interface Drag {
   /** Centre of the tile's own spot on the screen. */
   cx: number
   cy: number
+  /** Where the other tiles sit, so they can watch without measuring the page on every move. */
+  spots: Map<WordTile, { cx: number; cy: number }>
   moved: boolean
   hot: BlankEl | null
 }
@@ -154,9 +159,11 @@ export const SentenceStage = memo(function SentenceStage({
       const r = b.el.getBoundingClientRect()
       send(t, r.left + r.width / 2 - at.cx, r.top + r.height / 2 - at.cy, SPRINGS.land)
       playSfx('snap', blanks.filter((x) => x.filled).length * 2)
+      flash(t.el, 'joy', 1200, ['wow'])
+      t.el.disabled = true
+      // The tile rests on the blank for a moment, laughing, then only the word stays.
+      later(calm ? 0 : 640, () => t.el.classList.add('used'))
       later(calm ? 0 : 230, () => {
-        t.el.classList.add('used')
-        t.el.disabled = true
         b.el.classList.remove('hint')
         b.el.classList.add('filled')
         const s = stage.getBoundingClientRect()
@@ -170,6 +177,7 @@ export const SentenceStage = memo(function SentenceStage({
       controls.bota('hmm')
       controls.say('Тағы көрейік!')
       flash(t.el, 'jelly', 600)
+      flash(t.el, 'wow', 450, ['joy'])
       if (count) onMistake()
       if (++t.misses >= 2) blanks.find((b) => !b.filled && b.text === t.text)?.el.classList.add('hint')
     }
@@ -190,6 +198,25 @@ export const SentenceStage = memo(function SentenceStage({
       const near = blanks.filter((b) => !b.filled && overBlank(d.cx + d.x, d.cy + d.y, b.rect))
       const b = near.find((b) => b.text === d.t.text) ?? near[0]
       return b ? { b, right: b.text === d.t.text } : null
+    }
+    const ahead = () => tiles.forEach((t) => turnEyes(t.el, { x: 0, y: 0 }))
+    /** The held word looks at its shape, or where it is going when no shapes show; the others watch it. */
+    function followFinger(d: Drag, e: PointerEvent) {
+      for (const [t, at] of d.spots) {
+        if (t !== d.t) {
+          turnEyes(t.el, glance(e.clientX - at.cx, e.clientY - at.cy, 34))
+          continue
+        }
+        const b = puzzle.silhouettes ? blanks.find((b) => !b.filled && b.text === t.text) : undefined
+        const to = b
+          ? glance(
+              b.rect.left + b.rect.width / 2 - d.cx - t.body.x,
+              b.rect.top + b.rect.height / 2 - d.cy - t.body.y,
+              14,
+            )
+          : glance(t.body.vx, t.body.vy, 60)
+        if (b || to.x || to.y) turnEyes(t.el, to)
+      }
     }
     function onDown(e: PointerEvent) {
       if (drag) return // a second finger
@@ -222,6 +249,7 @@ export const SentenceStage = memo(function SentenceStage({
         ox: t.body.x,
         oy: t.body.y,
         ...spot(t),
+        spots: new Map(tiles.map((o) => [o, spot(o)])),
         moved: false,
         hot: null,
       }
@@ -249,6 +277,7 @@ export const SentenceStage = memo(function SentenceStage({
         hot?.el.classList.add('hot')
         d.hot = hot
       }
+      followFinger(d, e)
       controls.look({ x: e.clientX, y: e.clientY })
     }
     function onUp(e: PointerEvent) {
@@ -258,6 +287,7 @@ export const SentenceStage = memo(function SentenceStage({
       d.hot?.el.classList.remove('hot')
       d.t.el.classList.remove('drag')
       d.t.body.ts = 1
+      ahead()
       controls.look(null)
       const up = e.type === 'pointerup'
       const to = d.moved && up ? target(d) : null
@@ -336,8 +366,14 @@ export const SentenceStage = memo(function SentenceStage({
         </p>
         <div className="choices">
           {puzzle.tiles.map((text, k) => (
-            <button key={k} className={`word-tile px w${k % 3}`} data-w={text}>
+            <button
+              key={k}
+              className={`word-tile px w${k % 3}`}
+              style={{ '--dl': `${k * 0.45}s` } as React.CSSProperties}
+              data-w={text}
+            >
               <span>{text}</span>
+              <Eyes />
             </button>
           ))}
         </div>

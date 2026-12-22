@@ -4,13 +4,13 @@ A children's game for learning to read in Kazakh (ages 3–7). Prototype.
 
 ## How to Play
 
-1. The full word appears and is read aloud. Then the steppe wind blows, a _qañbaq_ (tumbleweed) rolls by, and the letters fly off.
+1. The full word appears and is read aloud. Then Bota gallops through in whatever she is wearing, with dust and a _qañbaq_ (tumbleweed) behind her, and knocks the letters off.
 2. The child drags the letters back. A letter says its sound while it is held, is pulled gently towards its own place, and bounces home if dropped elsewhere. After two misses its place lights up.
 3. The word is read syllable by syllable, with the primer's arc under each one (or letter by letter), then as a whole, and a picture shows its meaning.
 4. The missing words are dragged (or tapped) into a sentence. Every word can be tapped to hear it. The sentence is read aloud with each word lighting up.
 5. Bota and the picture act the sentence out in a short scene. A tap plays it again.
 
-There are no timers, lives or losing.
+Letters and word tiles have living eyes that blink, follow the finger, laugh in the right place and get dizzy after a miss. The eyes sit above the letter and never cover it. There are no timers, lives or losing.
 
 Vowels are red and consonants are blue, just like in the Kazakh "Әліппе" (primer). The host character is Bota the baby camel, who unlocks wearable Kazakh accessories as the child reads more words.
 

@@ -63,13 +63,15 @@ describe('letters on real screens', () => {
       for (const n of [2, 5, 9]) {
         const f = letterSize(height, (s) => s * 0.68 * n, width)
         const tileW = f * 0.95 // ш, the widest letter
-        const tileH = f * LETTER_LINE
+        const tileH = f * LETTER_LINE + 6 // with the frame of an empty place
         const slotsTop = Math.round(height / 2 - tileH / 2)
         for (let seed = 1; seed <= 25; seed++) {
           const spots = scatter(
             { width, height, slotsTop, slotsBottom: slotsTop + tileH, tileW, tileH, count: n },
             seeded(seed),
           )
+          // Letters use the room both above and below the word.
+          if (n === 9) expect(new Set(spots.map((p) => p.y < slotsTop)).size).toBe(2)
           const where = `${width}×${height}, ${n} letters`
           spots.forEach((p, i) => {
             expect(p.y + tileH <= slotsTop + 1 || p.y >= slotsTop + tileH - 1, where).toBe(true)
