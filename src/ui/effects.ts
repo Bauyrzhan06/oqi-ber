@@ -1,5 +1,7 @@
 import type { Fx } from '../content'
+import { GUST_MS } from '../game/wind'
 import { pixelEmoji } from '../pixel/emoji'
+import { QANBAQ_URL } from '../pixel/svg'
 
 export const reducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -76,5 +78,44 @@ export function particles(
     p.style.animationDelay = Math.random() * 1.2 + 's'
     stage.appendChild(p)
     setTimeout(() => p.remove(), 4500)
+  }
+}
+
+/** A little ring of dust and sparks where a letter lands. */
+export function dust(stage: HTMLElement, x: number, y: number): void {
+  if (reducedMotion()) return
+  for (let i = 0; i < 9; i++) {
+    const p = document.createElement('i')
+    const a = (i / 9) * Math.PI * 2
+    p.className = 'dust'
+    p.style.cssText = `left:${x}px;top:${y}px;background:${CONFETTI[i % 4]};--dx:${Math.round(Math.cos(a) * 46)}px;--dy:${Math.round(Math.sin(a) * 30)}px`
+    stage.appendChild(p)
+    setTimeout(() => p.remove(), 600)
+  }
+}
+
+/** The steppe wind crossing the stage left to right: streaks, blades of grass and a rolling қаңбақ. */
+export function windGust(stage: HTMLElement): () => void {
+  if (reducedMotion()) return () => {}
+  const box = document.createElement('div')
+  box.className = 'gust'
+  box.setAttribute('aria-hidden', 'true')
+  box.style.setProperty('--w', stage.clientWidth + 'px')
+  box.style.setProperty('--ms', GUST_MS + 'ms')
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement('i')
+    s.className = i % 3 === 2 ? 'blade' : 'streak'
+    s.style.cssText = `top:${6 + ((i * 37) % 88)}%;animation-delay:${(i * 53) % 260}ms;--l:${40 + ((i * 29) % 70)}px`
+    box.appendChild(s)
+  }
+  const ball = document.createElement('div')
+  ball.className = 'qanbaq'
+  ball.innerHTML = `<img class="pixelated" alt="" src="${QANBAQ_URL}">`
+  box.appendChild(ball)
+  stage.appendChild(box)
+  const timer = setTimeout(() => box.remove(), GUST_MS + 700)
+  return () => {
+    clearTimeout(timer)
+    box.remove()
   }
 }

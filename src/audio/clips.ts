@@ -57,6 +57,8 @@ export class ClipPlayer {
   private ctx: () => AudioCtx | null
   private fetcher: Fetch
   private volume = 1
+  /** Grows with every play or stop, so a clip that loads late does not start over a newer one. */
+  private turn = 0
 
   constructor(ctx: () => AudioCtx | null, fetcher: Fetch = (url) => fetch(url)) {
     this.ctx = ctx
@@ -84,10 +86,12 @@ export class ClipPlayer {
 
   /** Resolves true when the clip has finished, false if it could not be played. */
   async play(url: string): Promise<boolean> {
+    this.stop()
+    const my = this.turn
     const clip = await this.load(url)
     const c = this.ctx()
     if (!clip || !c) return false
-    this.stop()
+    if (my !== this.turn) return true
     return new Promise((resolve) => {
       const src = c.createBufferSource()
       src.buffer = clip.buffer
@@ -114,6 +118,7 @@ export class ClipPlayer {
   }
 
   stop(): void {
+    this.turn++
     try {
       this.current?.stop()
     } catch {

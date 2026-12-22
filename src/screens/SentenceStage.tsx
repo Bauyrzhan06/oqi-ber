@@ -1,172 +1,281 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
-import { playSfx } from '../audio/sfx'
-import { phrases, plainSentence, words, type Word } from '../content'
-import { DRAG_THRESHOLD } from '../game/layout'
-import {
-  choicesFor,
-  estimatedHighlightTimes,
-  highlightTimes,
-  overBlank,
-  splitSentence,
-  tokenAt,
-  tokenRanges,
-} from '../game/sentence'
-import { pick, wait } from '../lib/random'
 import { useGame, type StageControls } from '../app/game'
-import { confetti, flash, particles } from '../ui/effects'
+import { playSfx } from '../audio/sfx'
+import { plainSentence, words, type Word } from '../content'
+import { DRAG_THRESHOLD, MAGNET } from '../game/layout'
+import { overBlank, sentencePuzzle, splitSentence, splitTail, tokenRanges } from '../game/sentence'
+import {
+  SPRINGS,
+  advance,
+  aim,
+  bodyTransform,
+  createBody,
+  jump,
+  settle,
+  type Body,
+  type Spring,
+} from '../game/spring'
+import { wait } from '../lib/random'
+import type { Difficulty } from '../lib/storage'
+import { confetti, dust, flash, reducedMotion } from '../ui/effects'
+import { readAlong } from '../ui/karaoke'
+import { FrameLoop } from '../ui/loop'
 import { WordPicture } from '../ui/pictures'
 
-const stripPunct = (s: string) => s.replace(/[.,!?]/g, '')
+interface BlankEl {
+  text: string
+  el: HTMLElement
+  filled: boolean
+  rect: DOMRect
+}
+interface WordTile {
+  text: string
+  el: HTMLButtonElement
+  /** Offset from the tile's own spot under the sentence. */
+  body: Body
+  used: boolean
+  misses: number
+}
+interface Drag {
+  t: WordTile
+  id: number
+  sx: number
+  sy: number
+  lx: number
+  /** Where the finger holds the tile, as an offset like body.x/y. */
+  x: number
+  y: number
+  ox: number
+  oy: number
+  /** Centre of the tile's own spot on the screen. */
+  cx: number
+  cy: number
+  moved: boolean
+  hot: BlankEl | null
+}
 
 /**
- * Step 2: the sentence with a blank, and three words to choose from.
- * The child drags (or taps) the right word into the blank, then the sentence is read with each
- * word lit up as it is spoken.
+ * Step 2: a sentence with one or two words missing. The child drags the word tiles into it (or taps
+ * them); each says itself when touched. Then the sentence is read with every word lighting up.
  */
 export const SentenceStage = memo(function SentenceStage({
   word,
+  difficulty,
   controls,
   onMistake,
   onSolved,
-  onDone,
 }: {
   word: Word
+  difficulty: Difficulty
   controls: StageControls
   onMistake: () => void
   /** The sentence is filled and read: the word counts as done. */
   onSolved: () => void
-  /** Praise finished: show the next button. */
-  onDone: () => void
 }) {
   const { speaker, fxLayer } = useGame()
   const stageRef = useRef<HTMLDivElement>(null)
-  const { tokens, target } = useMemo(() => splitSentence(word.sentence), [word])
-  const choices = useMemo(() => choicesFor(word, words), [word])
+  const { tokens } = useMemo(() => splitSentence(word.sentence), [word])
+  const puzzle = useMemo(() => sentencePuzzle(word, words, difficulty), [word, difficulty])
 
   useEffect(() => {
     const stage = stageRef.current!
-    const blank = stage.querySelector<HTMLElement>('.blank')!
+    const blanks: BlankEl[] = [...stage.querySelectorAll<HTMLElement>('.blank')].map((el) => ({
+      text: el.dataset.w!,
+      el,
+      filled: false,
+      rect: el.getBoundingClientRect(),
+    }))
+    const tiles: WordTile[] = [...stage.querySelectorAll<HTMLButtonElement>('.word-tile')].map((el) => ({
+      text: el.dataset.w!,
+      el,
+      body: createBody(),
+      used: false,
+      misses: 0,
+    }))
     const spoken = plainSentence(word)
     const ranges = tokenRanges(tokens, spoken)
+    const calm = reducedMotion()
     let alive = true
-    let filled = false
-    let drag: { ch: HTMLButtonElement; id: number; sx: number; sy: number; moved: boolean } | null = null
-    const timers: number[] = []
-
-    async function readSentence() {
-      const els = [...stage.querySelectorAll('.tok,.blank')]
-      const hl = (i: number) => els.forEach((el, k) => el.classList.toggle('on', k === i))
-      const clear = () => {
-        timers.splice(0).forEach(clearTimeout)
-        hl(-1)
-      }
-      const clip = await speaker.clip(spoken)
-      if (clip) {
-        // Recorded clip: spread the highlight over its real length, by word length.
-        highlightTimes(ranges, clip.dur * 1000).forEach((t, i) =>
-          timers.push(window.setTimeout(() => hl(i), t)),
-        )
-        await speaker.speak(spoken)
-        clear()
-        return
-      }
-      let gotBoundary = false
-      const onBoundary = (ev: SpeechSynthesisEvent) => {
-        if (ev.name && ev.name !== 'word') return
-        gotBoundary = true
-        timers.splice(0).forEach(clearTimeout)
-        const i = tokenAt(ranges, ev.charIndex)
-        if (i >= 0) hl(i)
-      }
-      // Engines that send no word boundaries get an estimated highlight.
-      const fallback = window.setTimeout(() => {
-        if (gotBoundary) return
-        estimatedHighlightTimes(ranges).forEach((t, i) =>
-          timers.push(window.setTimeout(() => !gotBoundary && hl(i), t)),
-        )
-      }, 350)
-      await speaker.speak(spoken, { rate: 0.8, onBoundary })
-      clearTimeout(fallback)
-      clear()
+    let drag: Drag | null = null
+    let reading = { stop: () => {} }
+    const timers = new Set<number>()
+    const later = (ms: number, f: () => void) => {
+      const id = window.setTimeout(() => {
+        timers.delete(id)
+        if (alive) f()
+      }, ms)
+      timers.add(id)
     }
 
-    async function choose(ch: HTMLButtonElement) {
-      if (filled || ch.disabled) return
-      const w = ch.dataset.w!
-      if (w !== target) {
-        playSfx('nope')
-        controls.bota('hmm')
-        flash(ch, 'wrong', 450)
-        onMistake()
-        void speaker.speak(w, { rate: 0.8 })
-        return
+    const loop = new FrameLoop((dt) => {
+      let moving = false
+      for (const t of tiles) {
+        if (calm) jump(t.body)
+        else advance(t.body, dt)
+        if (!settle(t.body)) moving = true
+        t.el.style.transform = bodyTransform(t.body)
       }
-      filled = true
-      ch.classList.add('right')
-      stage.querySelectorAll<HTMLButtonElement>('.choice').forEach((b) => (b.disabled = true))
-      blank.classList.add('filled')
-      playSfx('snap')
-      await wait(350)
-      await readSentence()
+      return moving || drag !== null
+    })
+    function send(t: WordTile, x: number, y: number, spring: Spring) {
+      aim(t.body, x, y, spring)
+      loop.wake()
+    }
+    const say = (text: string) => void speaker.speak(splitTail(text)[0], { rate: 0.8 })
+    const solved = () => blanks.every((b) => b.filled)
+
+    /** Centre of the tile's own spot, wherever its spring has taken it (scale and tilt keep the centre). */
+    function spot(t: WordTile) {
+      const r = t.el.getBoundingClientRect()
+      return { cx: r.left + r.width / 2 - t.body.x, cy: r.top + r.height / 2 - t.body.y }
+    }
+    function read() {
+      reading.stop()
+      const r = readAlong(speaker, spoken, ranges, [...stage.querySelectorAll('.tok,.blank')])
+      reading = r
+      return r.done
+    }
+
+    async function finish() {
+      controls.look(null)
+      await wait(420)
+      if (!alive) return
+      controls.bota('listening')
+      await read()
       if (!alive) return
       playSfx('win')
-      const pic = stage.querySelector<HTMLElement>('.sent-pic')
-      pic?.querySelector('.act')?.classList.add('act-' + (word.act || 'bounce'))
-      if (pic) particles(word.fx, stage, pic)
-      confetti(fxLayer(), pic)
-      controls.bota('happy')
+      confetti(fxLayer(), stage.querySelector('.sentence'))
       onSolved()
-      const p = pick(phrases.praise)
-      controls.say(p)
-      await speaker.speak(p)
-      if (alive) onDone()
+    }
+    function fill(t: WordTile, b: BlankEl, at: { cx: number; cy: number }) {
+      b.filled = true
+      t.used = true
+      t.misses = 0
+      const r = b.el.getBoundingClientRect()
+      send(t, r.left + r.width / 2 - at.cx, r.top + r.height / 2 - at.cy, SPRINGS.land)
+      playSfx('snap', blanks.filter((x) => x.filled).length * 2)
+      later(calm ? 0 : 230, () => {
+        t.el.classList.add('used')
+        t.el.disabled = true
+        b.el.classList.remove('hint')
+        b.el.classList.add('filled')
+        const s = stage.getBoundingClientRect()
+        const at = b.el.getBoundingClientRect()
+        dust(stage, at.left - s.left + at.width / 2, at.top - s.top + at.height * 0.8)
+        if (solved()) void finish()
+      })
+    }
+    function miss(t: WordTile, count: boolean) {
+      playSfx('boing')
+      controls.bota('hmm')
+      controls.say('Тағы көрейік!')
+      flash(t.el, 'jelly', 600)
+      if (count) onMistake()
+      if (++t.misses >= 2) blanks.find((b) => !b.filled && b.text === t.text)?.el.classList.add('hint')
+    }
+    /**
+     * A tap is a try too. With shapes showing, the word goes to its shape; without them it goes to the
+     * first empty place. A wrong tap is not counted: children tap words just to hear them.
+     */
+    function tap(t: WordTile) {
+      const b = puzzle.silhouettes
+        ? blanks.find((b) => !b.filled && b.text === t.text)
+        : blanks.find((b) => !b.filled)
+      if (!b) return
+      if (b.text === t.text) fill(t, b, spot(t))
+      else miss(t, false)
     }
 
+    function target(d: Drag): { b: BlankEl; right: boolean } | null {
+      const near = blanks.filter((b) => !b.filled && overBlank(d.cx + d.x, d.cy + d.y, b.rect))
+      const b = near.find((b) => b.text === d.t.text) ?? near[0]
+      return b ? { b, right: b.text === d.t.text } : null
+    }
     function onDown(e: PointerEvent) {
-      const target = e.target as Element
-      const tok = target.closest('.tok,.blank.filled')
-      if (tok) {
-        void speaker.speak(stripPunct(tok.textContent ?? ''), { rate: 0.8 })
+      if (drag) return // a second finger
+      const el = e.target as Element
+      const t = tiles.find((t) => t.el === el.closest('.word-tile'))
+      if (!t) {
+        const tok = el.closest<HTMLElement>('.tok,.blank')
+        // A tapped blank only gives its word away once it is filled or its shape is showing.
+        if (tok && (!tok.classList.contains('blank') || tok.matches('.filled,.ghost'))) {
+          say(tok.dataset.w!)
+          flash(tok, 'ping', 500)
+        }
         return
       }
-      const ch = target.closest<HTMLButtonElement>('.choice')
-      if (!ch || ch.disabled || filled) return
+      if (t.used) return
       e.preventDefault()
-      ch.setPointerCapture(e.pointerId)
-      ch.classList.remove('back', 'wrong')
-      ch.classList.add('drag')
+      t.el.setPointerCapture(e.pointerId)
+      say(t.text)
       playSfx('pick')
-      drag = { ch, id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false }
+      flash(t.el, 'jelly', 600)
+      for (const b of blanks) b.rect = b.el.getBoundingClientRect()
+      drag = {
+        t,
+        id: e.pointerId,
+        sx: e.clientX,
+        sy: e.clientY,
+        lx: e.clientX,
+        x: t.body.x,
+        y: t.body.y,
+        ox: t.body.x,
+        oy: t.body.y,
+        ...spot(t),
+        moved: false,
+        hot: null,
+      }
+      t.el.classList.add('drag')
+      t.body.ts = 1.1
+      send(t, t.body.x, t.body.y, SPRINGS.hold)
+      controls.look({ x: e.clientX, y: e.clientY })
     }
     function onMove(e: PointerEvent) {
-      if (!drag || e.pointerId !== drag.id) return
-      const dx = e.clientX - drag.sx
-      const dy = e.clientY - drag.sy
-      if (Math.hypot(dx, dy) > DRAG_THRESHOLD) drag.moved = true
-      drag.ch.style.transform = `translate(${Math.round(dx / 3) * 3}px,${Math.round(dy / 3) * 3}px) scale(1.08)`
-      blank.classList.toggle('hot', overBlank(drag.ch.getBoundingClientRect(), blank.getBoundingClientRect()))
+      const d = drag
+      if (!d || e.pointerId !== d.id) return
+      if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > DRAG_THRESHOLD) d.moved = true
+      d.x = d.ox + e.clientX - d.sx
+      d.y = d.oy + e.clientY - d.sy
+      d.t.body.vr = Math.max(-260, Math.min(260, d.t.body.vr + (e.clientX - d.lx) * 3))
+      d.lx = e.clientX
+      const to = target(d)
+      const hot = to?.right ? to.b : null
+      const pull = hot ? MAGNET : 0
+      const bx = hot ? hot.rect.left + hot.rect.width / 2 - d.cx : 0
+      const by = hot ? hot.rect.top + hot.rect.height / 2 - d.cy : 0
+      send(d.t, d.x + (bx - d.x) * pull, d.y + (by - d.y) * pull, SPRINGS.hold)
+      if (hot !== d.hot) {
+        d.hot?.el.classList.remove('hot')
+        hot?.el.classList.add('hot')
+        d.hot = hot
+      }
+      controls.look({ x: e.clientX, y: e.clientY })
     }
     function onUp(e: PointerEvent) {
-      if (!drag || e.pointerId !== drag.id) return
-      const { ch, moved } = drag
+      const d = drag
+      if (!d || e.pointerId !== d.id) return
       drag = null
-      blank.classList.remove('hot')
-      const hit = moved && overBlank(ch.getBoundingClientRect(), blank.getBoundingClientRect())
-      ch.classList.remove('drag')
-      ch.classList.add('back')
-      ch.style.transform = ''
-      if (e.type !== 'pointerup') return
-      if (!moved || hit) void choose(ch)
+      d.hot?.el.classList.remove('hot')
+      d.t.el.classList.remove('drag')
+      d.t.body.ts = 1
+      controls.look(null)
+      const up = e.type === 'pointerup'
+      const to = d.moved && up ? target(d) : null
+      if (to?.right) return fill(d.t, to.b, d)
+      send(d.t, 0, 0, SPRINGS.home)
+      if (to) miss(d.t, true)
+      else if (up && !d.moved) tap(d.t)
     }
     function onClick(e: MouseEvent) {
-      if (e.detail !== 0) return // keyboard only; pointer taps are handled in onUp
-      const ch = (e.target as Element).closest<HTMLButtonElement>('.choice')
-      if (ch) void choose(ch)
+      if (e.detail !== 0) return // keyboard only; touches are handled in onUp
+      const t = tiles.find((t) => t.el === (e.target as Element).closest('.word-tile'))
+      if (!t || t.used) return
+      say(t.text)
+      tap(t)
     }
     function onKey(e: KeyboardEvent) {
-      const el = e.target as Element
-      if (e.key === 'Enter' && el.classList.contains('tok'))
-        void speaker.speak(stripPunct(el.textContent ?? ''), { rate: 0.8 })
+      const el = e.target as HTMLElement
+      if (e.key === 'Enter' && el.classList.contains('tok')) say(el.dataset.w!)
     }
 
     stage.addEventListener('pointerdown', onDown)
@@ -175,14 +284,17 @@ export const SentenceStage = memo(function SentenceStage({
     stage.addEventListener('pointercancel', onUp)
     stage.addEventListener('click', onClick)
     stage.addEventListener('keydown', onKey)
-    controls.onListen(() => void (filled ? readSentence() : speaker.speak(word.word, { rate: 0.75 })))
+    controls.onListen(() => (solved() ? void read() : say(word.word)))
     controls.say('Сөзді сөйлемге апар')
     void speaker.speak('Сөзді сөйлемге апар')
-    speaker.preload([spoken])
+    speaker.preload([spoken, ...puzzle.tiles, ...tokens.map((t) => splitTail(t.text)[0])])
 
     return () => {
       alive = false
+      loop.stop()
+      reading.stop()
       timers.forEach(clearTimeout)
+      controls.look(null)
       stage.removeEventListener('pointerdown', onDown)
       stage.removeEventListener('pointermove', onMove)
       stage.removeEventListener('pointerup', onUp)
@@ -190,7 +302,7 @@ export const SentenceStage = memo(function SentenceStage({
       stage.removeEventListener('click', onClick)
       stage.removeEventListener('keydown', onKey)
     }
-    // One stage per word (keyed by id).
+    // One stage per word and level (keyed).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -198,31 +310,34 @@ export const SentenceStage = memo(function SentenceStage({
     <div className="stage" ref={stageRef}>
       <div className="sent-wrap">
         <div className="sent-pic px" aria-hidden="true">
-          <WordPicture word={word} className="act" />
+          <WordPicture word={word} />
         </div>
         <p className="sentence px">
-          {tokens.map((tk, i) => (
-            <span key={i}>
-              {i > 0 && ' '}
-              {tk.target ? (
-                <>
-                  <span className="blank" style={{ '--d': `${i * 0.12}s` } as React.CSSProperties}>
-                    <span className="tw">{target}</span>
-                  </span>
-                  {tk.tail}
-                </>
-              ) : (
-                <span className="tok" style={{ '--d': `${i * 0.12}s` } as React.CSSProperties} tabIndex={0}>
-                  {tk.text}
+          {tokens.map((tk, i) => {
+            const [text, punct] = splitTail(tk.text)
+            const blank = puzzle.blanks.some((b) => b.token === i)
+            const delay = { '--d': `${i * 0.12}s` } as React.CSSProperties
+            return (
+              <span key={i}>
+                {i > 0 && ' '}
+                <span
+                  className={blank ? `blank ${puzzle.silhouettes ? 'ghost' : ''}` : 'tok'}
+                  data-w={text}
+                  style={delay}
+                  tabIndex={blank ? undefined : 0}
+                >
+                  <span className="tw">{text}</span>
                 </span>
-              )}
-            </span>
-          ))}
+                {punct}
+                {tk.tail}
+              </span>
+            )
+          })}
         </p>
         <div className="choices">
-          {choices.map((c) => (
-            <button key={c} className="choice px" data-w={c}>
-              {c}
+          {puzzle.tiles.map((text, k) => (
+            <button key={k} className={`word-tile px w${k % 3}`} data-w={text}>
+              <span>{text}</span>
             </button>
           ))}
         </div>

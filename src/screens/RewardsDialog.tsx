@@ -4,7 +4,7 @@ import { words } from '../content'
 import { REWARDS, nextReward } from '../game/rewards'
 import { t } from '../lib/i18n'
 import { activeProfile, countDone, toggleAccessory } from '../lib/storage'
-import { Bota } from '../ui/pixel'
+import { Bota } from '../ui/Bota'
 
 export function RewardsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { progress, updateProgress } = useGame()

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GameContext, type Game } from './app/game'
 import type { Manifest } from './audio/clips'
+import { audioContext } from './audio/context'
 import { setSfxSettings } from './audio/sfx'
 import { Speaker } from './audio/speaker'
 import { words } from './content'
@@ -42,8 +43,14 @@ export default function App() {
   useEffect(() => {
     document.body.style.backgroundImage = cssUrl(wallpaperSvg())
     document.body.style.backgroundSize = '120px 72px'
-    const unlock = () => speaker.unlock()
-    document.addEventListener('pointerdown', unlock, { capture: true, once: true })
+    // Phones allow sound only after a finished touch, and may take it away after a call or a locked
+    // screen, so every touch makes sure the sound is running.
+    const unlock = () => {
+      speaker.unlock()
+      audioContext()
+    }
+    const touches = ['pointerup', 'touchend', 'click', 'keydown'] as const
+    for (const e of touches) document.addEventListener(e, unlock, { capture: true, passive: true })
     speaker.pickVoice(progress.voice)
     const synth = 'speechSynthesis' in window ? window.speechSynthesis : null
     const onVoices = () => speaker.pickVoice(loadProgress().voice)
@@ -53,7 +60,7 @@ export default function App() {
       .then((m) => m?.clips && speaker.setManifest(m))
       .catch(() => {})
     return () => {
-      document.removeEventListener('pointerdown', unlock, { capture: true })
+      for (const e of touches) document.removeEventListener(e, unlock, { capture: true })
       synth?.removeEventListener?.('voiceschanged', onVoices)
     }
     // Once on start.

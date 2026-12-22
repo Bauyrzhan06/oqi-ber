@@ -24,6 +24,11 @@ export function unlockedRewards(doneCount: number): Reward[] {
   return REWARDS.filter((r) => doneCount >= r.unlockAt)
 }
 
+/** «Алтын үй» is not worn: once earned, the киіз үй in the steppe turns gold. */
+export function hasGoldYurt(doneCount: number): boolean {
+  return unlockedRewards(doneCount).some((r) => r.id === 'yurt')
+}
+
 export function nextReward(doneCount: number): Reward | null {
   return REWARDS.find((r) => doneCount < r.unlockAt) ?? null
 }

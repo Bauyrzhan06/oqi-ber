@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest'
+import manifest from '../../audio/manifest.json'
 import { plainSentence, words } from '../content'
 import { seeded } from '../lib/random'
 import { emptyProgress, markDone, recordMistake } from '../lib/storage'
 import { distractorLetters } from './difficulty'
-import { clampToStage, letterSize, nearestSlot, scatter, swing } from './layout'
+import { LETTER_LINE, clampToStage, dropTarget, letterSize, nearestSlot, scatter } from './layout'
 import { nextWordIndex, reviewWordIndex, trickyWords } from './progress'
 import { REWARDS, nextReward, unlockedRewards } from './rewards'
 import {
-  choicesFor,
   estimatedHighlightTimes,
   highlightTimes,
   overBlank,
+  sentencePuzzle,
   splitSentence,
+  splitTail,
   tokenAt,
   tokenRanges,
 } from './sentence'
@@ -46,6 +48,39 @@ describe('scatter', () => {
   })
 })
 
+describe('letters on real screens', () => {
+  // Stage sizes measured on a small phone, a phone upright and sideways, and a tablet.
+  const screens = [
+    [288, 420],
+    [352, 665],
+    [806, 262],
+    [740, 210],
+    [985, 590],
+  ]
+
+  it('never overlap each other or the word, even with nine letters on a phone held sideways', () => {
+    for (const [width, height] of screens)
+      for (const n of [2, 5, 9]) {
+        const f = letterSize(height, (s) => s * 0.68 * n, width)
+        const tileW = f * 0.95 // ш, the widest letter
+        const tileH = f * LETTER_LINE
+        const slotsTop = Math.round(height / 2 - tileH / 2)
+        for (let seed = 1; seed <= 25; seed++) {
+          const spots = scatter(
+            { width, height, slotsTop, slotsBottom: slotsTop + tileH, tileW, tileH, count: n },
+            seeded(seed),
+          )
+          const where = `${width}×${height}, ${n} letters`
+          spots.forEach((p, i) => {
+            expect(p.y + tileH <= slotsTop + 1 || p.y >= slotsTop + tileH - 1, where).toBe(true)
+            for (const q of spots.slice(i + 1))
+              expect(Math.abs(p.x - q.x) >= tileW - 2 || Math.abs(p.y - q.y) >= tileH - 2, where).toBe(true)
+          })
+        }
+      }
+  })
+})
+
 describe('dragging letters', () => {
   const slot = (x: number, filled = false) => ({ x, y: 100, w: 60, h: 80, filled })
 
@@ -56,11 +91,20 @@ describe('dragging letters', () => {
     expect(nearestSlot({ x: 400, y: 400, w: 60, h: 80 }, slots, 70)).toBeNull()
   })
 
-  it('keeps tiles inside the stage and limits the swing', () => {
+  it('pulls a letter to its own place first, and from further away', () => {
+    const places = [
+      { ...slot(0), ch: 'а' },
+      { ...slot(70), ch: 'т' },
+    ]
+    const held = { x: 40, y: 110, w: 60, h: 80 } // closer to т
+    expect(dropTarget(held, 'а', places, 70)).toEqual({ slot: places[0], right: true })
+    expect(dropTarget(held, 'о', places, 70)).toEqual({ slot: places[1], right: false })
+    expect(dropTarget(held, null, places, 70)?.right).toBe(false) // an extra letter belongs nowhere
+    expect(dropTarget({ ...held, y: 600 }, 'а', places, 70)).toBeNull()
+  })
+
+  it('keeps tiles inside the stage', () => {
     expect(clampToStage({ x: -5, y: 900 }, { w: 50, h: 60 }, { w: 300, h: 400 })).toEqual({ x: 0, y: 340 })
-    expect(swing(0, 100)).toBe(28)
-    expect(swing(0, -100)).toBe(-28)
-    expect(swing(10, 0)).toBe(7.5)
   })
 
   it('sizes letters to fit the word on one line', () => {
@@ -86,18 +130,48 @@ describe('sentences', () => {
     for (const w of words) expect(splitSentence(w.sentence).target.toLowerCase(), w.id).toBe(w.word)
   })
 
-  it('offers the target and two other words from the same category', () => {
+  it('easy: shows shapes and leaves out one more short word when the sentence is long enough', () => {
+    const short = sentencePuzzle(byId('it'), words, 'easy', seeded(1)) // {Ит} үреді.
+    expect(short.blanks).toEqual([{ token: 0, text: 'Ит' }])
+    const long = sentencePuzzle(byId('n1'), words, 'easy', seeded(1)) // Менде {бір} алма бар.
+    expect(long.blanks).toEqual([
+      { token: 1, text: 'бір' },
+      { token: 3, text: 'бар' },
+    ])
+    expect(long.silhouettes).toBe(true)
+  })
+
+  it('medium: always two words missing, no shapes', () => {
+    for (const w of words) {
+      const p = sentencePuzzle(w, words, 'medium', seeded(3))
+      expect(p.blanks, w.id).toHaveLength(2)
+      expect(p.silhouettes).toBe(false)
+    }
+  })
+
+  it('hard: the word and two others from its category, written like the missing one', () => {
     for (let seed = 1; seed <= 10; seed++) {
-      const it = byId('it')
-      const c = choicesFor(it, words, seeded(seed))
-      expect(c).toHaveLength(3)
-      expect(c).toContain('Ит')
-      expect(new Set(c).size).toBe(3)
-      for (const x of c.filter((x) => x !== 'Ит')) {
-        expect(x[0]).toBe(x[0].toUpperCase()) // capitalised like the blank
-        expect(byId(words.find((w) => w.word === x.toLowerCase())!.id).category).toBe('animals')
+      const p = sentencePuzzle(byId('it'), words, 'hard', seeded(seed))
+      expect(p.blanks).toHaveLength(1)
+      expect(new Set(p.tiles).size).toBe(3)
+      expect(p.tiles).toContain('Ит')
+      for (const x of p.tiles) {
+        expect(x[0]).toBe(x[0].toUpperCase())
+        expect(words.find((w) => w.word === x.toLowerCase())!.category).toBe('animals')
       }
     }
+  })
+
+  it('every sentence can be solved at every level, and every word has a recording', () => {
+    for (const w of words)
+      for (const level of ['easy', 'medium', 'hard'] as const) {
+        const p = sentencePuzzle(w, words, level, seeded(5))
+        for (const b of p.blanks) {
+          expect(p.tiles, `${w.id} ${level}`).toContain(b.text)
+          expect(splitTail(b.text)[1], w.id).toBe('')
+        }
+        for (const t of p.tiles) expect(manifest.clips, t).toHaveProperty([t.toLowerCase()])
+      }
   })
 
   it('maps tokens to their place in the spoken sentence', () => {
@@ -119,11 +193,11 @@ describe('sentences', () => {
     expect(estimatedHighlightTimes(ranges)).toEqual([0, 516.25])
   })
 
-  it('drops a choice when its centre is near the blank', () => {
+  it('drops a word when its centre is near the blank', () => {
     const blank = rect(100, 100, 80, 40)
-    expect(overBlank(rect(120, 105, 40, 30), blank)).toBe(true)
-    expect(overBlank(rect(185, 150, 40, 30), blank)).toBe(true) // within the margin
-    expect(overBlank(rect(300, 100, 40, 30), blank)).toBe(false)
+    expect(overBlank(140, 120, blank)).toBe(true)
+    expect(overBlank(205, 170, blank)).toBe(true) // within the margin
+    expect(overBlank(320, 120, blank)).toBe(false)
   })
 })
 

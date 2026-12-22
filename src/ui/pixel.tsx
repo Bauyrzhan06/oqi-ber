@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { drawBota } from '../pixel/bota'
 import { drawScene, sceneSize } from '../pixel/scene'
-import { logoSvg } from '../pixel/svg'
+import { logoSvg, titleSvg } from '../pixel/svg'
 import { reducedMotion } from './effects'
 
 /** The animated pixel steppe behind the hero and the play board. Clouds drift every 160 ms. */
-export function SceneCanvas() {
+export function SceneCanvas({ goldYurt = false }: { goldYurt?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const cv = ref.current
@@ -19,7 +18,7 @@ export function SceneCanvas() {
         cv.height = size.h
       }
       const g = cv.getContext('2d')
-      if (g) drawScene(g, size.w, size.h, t)
+      if (g) drawScene(g, size.w, size.h, t, goldYurt)
     }
     draw()
     const ro = new ResizeObserver(draw)
@@ -34,7 +33,7 @@ export function SceneCanvas() {
       ro.disconnect()
       clearInterval(timer)
     }
-  }, [])
+  }, [goldYurt])
   return <canvas ref={ref} className="pixelated scene" aria-hidden="true" />
 }
 
@@ -44,39 +43,11 @@ export function Logo() {
   return <div className="logo" dangerouslySetInnerHTML={{ __html: LOGO_SVG }} />
 }
 
-export type BotaMood = 'happy' | 'hmm' | null
+const TITLE_SVG = titleSvg([{ text: 'ОҚИ' }, { text: 'БЕР!', colors: { 3: 'var(--color-ochre)' } }])
 
-/** Бота, pixelated. `mood` plays the hop or the head tilt once each time `moodKey` changes. */
-export function Bota({
-  mood,
-  moodKey,
-  accessories = [],
-}: {
-  mood: BotaMood
-  moodKey: number
-  accessories?: readonly string[]
-}) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const box = useRef<HTMLDivElement>(null)
-  const accKey = accessories.join(',')
-  useEffect(() => {
-    if (canvas.current) void drawBota(canvas.current, 52, accessories)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accKey])
-  useEffect(() => {
-    const el = box.current
-    if (!el || !mood) return
-    el.classList.remove('happy', 'hmm')
-    void el.offsetWidth
-    el.classList.add(mood)
-    const t = setTimeout(() => el.classList.remove(mood), mood === 'happy' ? 1100 : 700)
-    return () => clearTimeout(t)
-  }, [mood, moodKey])
-  return (
-    <div className="bota" ref={box}>
-      <canvas ref={canvas} className="pixelated" />
-    </div>
-  )
+/** The game's name in pixel letters, with every Kazakh letter drawn in full. */
+export function Title() {
+  return <h1 aria-label="Оқи бер!" dangerouslySetInnerHTML={{ __html: TITLE_SVG }} />
 }
 
 export function HomeIcon() {

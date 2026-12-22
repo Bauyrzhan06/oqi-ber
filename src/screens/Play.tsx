@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useGame, type StageControls } from '../app/game'
 import { categoryPosition, words } from '../content'
 import { allDone } from '../game/progress'
-import { activeProfile, markDone, recordMistake } from '../lib/storage'
-import { Bota, HomeIcon, SceneCanvas, SpeakerIcon, type BotaMood } from '../ui/pixel'
+import { hasGoldYurt } from '../game/rewards'
+import { activeProfile, countDone, markDone, recordMistake } from '../lib/storage'
+import { Bota, type BotaHandle, type BotaMood } from '../ui/Bota'
+import { HomeIcon, SceneCanvas, SpeakerIcon } from '../ui/pixel'
 import { BuildStage } from './BuildStage'
 import { SentenceStage } from './SentenceStage'
+import { StoryStage } from './StoryStage'
 
-type Phase = 'build' | 'sentence'
+type Phase = 'build' | 'sentence' | 'story'
 
 export function Play({ index, onHome, onNext }: { index: number; onHome: () => void; onNext: () => void }) {
   const { updateProgress, progress } = useGame()
@@ -19,12 +22,20 @@ export function Play({ index, onHome, onNext }: { index: number; onHome: () => v
   const [mood, setMood] = useState<{ mood: BotaMood; key: number }>({ mood: null, key: 0 })
   const [next, setNext] = useState<{ label: string; action: () => void } | null>(null)
   const listen = useRef<() => void>(() => {})
+  const bota = useRef<BotaHandle>(null)
+  const goldYurt = hasGoldYurt(
+    countDone(
+      progress,
+      words.map((w) => w.id),
+    ),
+  )
 
   // Stable callbacks, so the stages (memo) never re-render while a child drags.
   const controls = useMemo<StageControls>(
     () => ({
       say: setBubble,
       bota: (m) => setMood((s) => ({ mood: m, key: s.key + 1 })),
+      look: (at) => bota.current?.look(at),
       setNext,
       onListen: (read) => {
         listen.current = read
@@ -45,11 +56,12 @@ export function Play({ index, onHome, onNext }: { index: number; onHome: () => v
     () => updateProgress((p) => recordMistake(p, word.id)),
     [updateProgress, word.id],
   )
-  const solved = useCallback(() => updateProgress((p) => markDone(p, word.id)), [updateProgress, word.id])
-  const sentenceDone = useCallback(() => {
+  const solved = useCallback(() => {
     const finished = allDone(words, markDone(progressRef.current, word.id))
+    updateProgress((p) => markDone(p, word.id))
+    setPhase('story')
     setNext({ label: finished ? 'Басты бет →' : 'Келесі сөз →', action: onNext })
-  }, [onNext, word.id])
+  }, [updateProgress, onNext, word.id])
 
   return (
     <section className="screen">
@@ -59,14 +71,16 @@ export function Play({ index, onHome, onNext }: { index: number; onHome: () => v
         </button>
         <div className="steps">
           <span className={`step px ${phase === 'build' ? 'on' : 'done'}`}>Сөз</span>
-          <span className={`step px ${phase === 'sentence' ? 'on' : ''}`}>Сөйлем</span>
+          <span className={`step px ${phase === 'build' ? '' : phase === 'sentence' ? 'on' : 'done'}`}>
+            Сөйлем
+          </span>
         </div>
         <span className="count" aria-label={`${pos.category.kk}: ${pos.n} / ${pos.of}`}>
           {pos.n}/{pos.of}
         </span>
       </div>
       <div className="board px">
-        <SceneCanvas />
+        <SceneCanvas goldYurt={goldYurt} />
         {phase === 'build' ? (
           <BuildStage
             key={`b-${word.id}-${profile.difficulty}-${profile.readMode}`}
@@ -77,19 +91,27 @@ export function Play({ index, onHome, onNext }: { index: number; onHome: () => v
             onMistake={onMistake}
             onDone={builtDone}
           />
-        ) : (
+        ) : phase === 'sentence' ? (
           <SentenceStage
-            key={`s-${word.id}`}
+            key={`s-${word.id}-${profile.difficulty}`}
             word={word}
+            difficulty={profile.difficulty}
             controls={controls}
             onMistake={onMistake}
             onSolved={solved}
-            onDone={sentenceDone}
+          />
+        ) : (
+          <StoryStage
+            key={`t-${word.id}`}
+            word={word}
+            accessories={profile.accessories}
+            goldYurt={goldYurt}
+            controls={controls}
           />
         )}
       </div>
       <div className="footbar">
-        <Bota mood={mood.mood} moodKey={mood.key} accessories={profile.accessories} />
+        <Bota mood={mood.mood} moodKey={mood.key} accessories={profile.accessories} handleRef={bota} />
         <div className="bubble px" aria-live="polite">
           {bubble}
         </div>
@@ -99,7 +121,7 @@ export function Play({ index, onHome, onNext }: { index: number; onHome: () => v
           </button>
           {next && (
             <button
-              className="btn ochre px"
+              className="btn ochre px next"
               onClick={() => {
                 setNext(null)
                 next.action()

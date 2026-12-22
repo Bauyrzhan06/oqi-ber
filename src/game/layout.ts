@@ -22,36 +22,53 @@ export interface ScatterArea {
   count: number
 }
 
+/** Free space between the stage edge and the letters, and between letters and the word. */
+const EDGE = 8
+const ROOM = 10
+
 /**
- * Where the letters fly to when the word bursts apart: a jittered grid of cells above and
- * below the slots, shuffled. Falls back to random spots if the word has more letters than cells.
+ * Where the letters settle after the wind: a jittered grid of cells above and below the word,
+ * shuffled. When there are many letters the cells move closer together, down to touching,
+ * before anything has to go to a random spot.
  */
 export function scatter(a: ScatterArea, rng: Rng = Math.random): Point[] {
-  const { width: W, height: H, slotsTop, slotsBottom, tileW, tileH, count } = a
-  const pad = 12
+  let cells: Point[] = []
+  for (const gap of [14, 6, 0]) {
+    cells = gridCells(a, gap, rng)
+    if (cells.length >= a.count) break
+  }
+  const out = shuffle(cells, rng)
+  while (out.length < a.count)
+    out.push({
+      x: EDGE + rng() * Math.max(0, a.width - a.tileW - 2 * EDGE),
+      y: EDGE + rng() * Math.max(0, a.height - a.tileH - 2 * EDGE),
+    })
+  return out.slice(0, Math.max(a.count, 0)).map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
+}
+
+function gridCells(a: ScatterArea, gap: number, rng: Rng): Point[] {
+  const { width: W, height: H, slotsTop, slotsBottom, tileW, tileH } = a
   const cells: Point[] = []
   for (const [y0, y1] of [
-    [pad, slotsTop - tileH - 14],
-    [slotsBottom + 14, H - tileH - pad],
+    [EDGE, slotsTop - tileH - ROOM],
+    [slotsBottom + ROOM, H - tileH - EDGE],
   ]) {
     if (y1 < y0) continue
-    const bw = W - 2 * pad
+    const bw = W - 2 * EDGE
     const bh = y1 - y0 + tileH
-    const cols = Math.max(1, Math.floor(bw / (tileW + 14)))
-    const rows = Math.max(1, Math.floor(bh / (tileH + 6)))
+    const cols = Math.max(1, Math.floor(bw / (tileW + gap)))
+    const rows = Math.max(1, Math.floor(bh / (tileH + gap / 2)))
     const cw = bw / cols
     const rh = bh / rows
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++) {
-        const jx = Math.max(0, cw - tileW) * 0.35 * (rng() * 2 - 1)
-        const jy = Math.max(0, rh - tileH) * 0.35 * (rng() * 2 - 1)
-        cells.push({ x: pad + c * cw + (cw - tileW) / 2 + jx, y: y0 + r * rh + (rh - tileH) / 2 + jy })
+        // Never more than half the free space of the cell, so neighbours cannot touch.
+        const jx = Math.max(0, cw - tileW) * 0.4 * (rng() * 2 - 1)
+        const jy = Math.max(0, rh - tileH) * 0.4 * (rng() * 2 - 1)
+        cells.push({ x: EDGE + c * cw + (cw - tileW) / 2 + jx, y: y0 + r * rh + (rh - tileH) / 2 + jy })
       }
   }
-  const out = shuffle(cells, rng)
-  while (out.length < count)
-    out.push({ x: pad + rng() * (W - tileW - 2 * pad), y: pad + rng() * (H - tileH - 2 * pad) })
-  return out.slice(0, Math.max(count, 0)).map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
+  return cells
 }
 
 /**
@@ -93,14 +110,48 @@ export function clampToStage(
 /** A drag counts as a move (not a tap) after this many px. */
 export const DRAG_THRESHOLD = 6
 
-/** The letter swings like it hangs from the finger: tilt follows horizontal speed, max ±28°. */
-export function swing(prevRot: number, dx: number): number {
-  return Math.max(-28, Math.min(28, prevRot * 0.75 + dx * 1.6))
+/** How strongly the right place pulls a letter held near it: 0 none, 1 glued. */
+export const MAGNET = 0.5
+
+export interface DropTarget<S> {
+  slot: S
+  /** The letter belongs here. */
+  right: boolean
 }
 
-/** Letter size for the build stage: as big as fits, and the word must stay on one line. */
+/**
+ * Where a letter held at `tile` would go: its own place first, from a little further away
+ * (small fingers miss), otherwise whatever other empty place is near.
+ */
+export function dropTarget<S extends Box & { filled: boolean; ch: string }>(
+  tile: Box,
+  ch: string | null,
+  slots: readonly S[],
+  letterSize: number,
+): DropTarget<S> | null {
+  const own =
+    ch === null
+      ? null
+      : nearestSlot(
+          tile,
+          slots.filter((s) => s.ch === ch),
+          letterSize * 1.35,
+        )
+  if (own) return { slot: own, right: true }
+  const other = nearestSlot(tile, slots, letterSize)
+  return other && { slot: other, right: false }
+}
+
+/** Height of a letter's box compared to its font size (line-height in game.css). */
+export const LETTER_LINE = 1.1
+
+/**
+ * Letter size for the build stage: as big as fits, but the word stays on one line and there is
+ * room for a row of letters above it and another below, also on a phone held sideways.
+ */
 export function letterSize(stageH: number, rowWidthAt: (size: number) => number, stageW: number): number {
-  let f = Math.round(Math.min(150, stageH / 4.2))
+  const threeRows = (stageH - 2 * (EDGE + ROOM) - 4) / (3 * LETTER_LINE)
+  let f = Math.floor(Math.min(150, stageH / 4.2, threeRows))
   const w = rowWidthAt(f)
   if (w > stageW - 28) f = Math.floor((f * (stageW - 28)) / w)
   return f

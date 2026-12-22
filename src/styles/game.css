@@ -40,6 +40,7 @@
 html,
 body {
   height: 100%;
+  height: 100dvh;
   line-height: normal;
 }
 body {
@@ -71,6 +72,8 @@ button:focus-visible,
   flex-direction: column;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 .pixelated {
   image-rendering: pixelated;
@@ -132,6 +135,15 @@ button.px:active {
   height: 26px;
 }
 
+/* the one button to press next */
+.btn.next {
+  animation: invite 1.5s ease-in-out infinite;
+}
+.actions .btn.next {
+  font-size: 1.5rem;
+  min-height: 54px;
+}
+
 /* ornament band */
 .band {
   height: 24px;
@@ -157,7 +169,6 @@ button.px:active {
   position: relative;
   margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
   overflow: hidden;
-  min-height: 230px;
 }
 .hero > canvas {
   position: absolute;
@@ -167,16 +178,15 @@ button.px:active {
 }
 .hero-in {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 4vw, 32px);
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto auto auto;
   justify-content: center;
-  padding: 22px max(16px, env(safe-area-inset-right, 0px)) 26px max(16px, env(safe-area-inset-left, 0px));
+  align-items: center;
+  gap: 14px clamp(10px, 3vw, 32px);
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
 }
 .logo {
-  width: clamp(110px, 28vw, 150px);
-  flex: none;
+  width: clamp(76px, 20vw, 140px);
   filter: drop-shadow(0 6px 0 rgba(59, 29, 14, 0.35));
 }
 .logo svg {
@@ -196,12 +206,68 @@ button.px:active {
 }
 .hero .sub {
   display: inline-block;
-  margin: 0.6em 0 1em;
-  font-size: 1.3rem;
+  margin: 0.5em 0 0;
+  font-size: 1.2rem;
   font-weight: 800;
   color: var(--ink);
   background: var(--cream-hi);
   padding: 0.05em 0.45em;
+}
+/* category tabs: stay at the top while the cards scroll */
+.tabs {
+  position: sticky;
+  top: calc(-1 * env(safe-area-inset-top, 0px));
+  z-index: 5;
+  display: flex;
+  gap: 14px;
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 18px 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--cream);
+  box-shadow: 0 3px 0 rgba(92, 46, 18, 0.25);
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+.tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 12px 4px 8px;
+  background: var(--cream-hi);
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+.tab img {
+  width: 36px;
+  height: 36px;
+}
+.tab.on {
+  background: var(--ochre);
+  --s: var(--ochre-edge);
+}
+.gift-bar {
+  width: 54px;
+  height: 10px;
+  overflow: hidden;
+  background: var(--sand);
+  box-shadow: 0 0 0 2px var(--brown);
+}
+.gift-bar i {
+  display: block;
+  height: 100%;
+  background: var(--turq);
+  transform-origin: 0 0;
+}
+.hero .bota {
+  width: clamp(92px, 24vw, 170px);
+  align-self: end;
+}
+.card.picked {
+  transform: scale(0.94);
 }
 .level h2 {
   font-family: var(--f-pixel);
@@ -362,7 +428,7 @@ button.px:active {
 }
 .slot.hot {
   color: rgba(255, 243, 218, 0.95);
-  transform: scale(1.08);
+  animation: placePulse 0.7s ease-in-out infinite;
 }
 .slot.hint {
   animation: ghostPulse 1s ease-in-out infinite;
@@ -380,8 +446,9 @@ button.px:active {
   padding: 0;
   touch-action: none;
   z-index: 2;
+  /* moved by springs (game/spring.ts): it hangs from its top like from a finger */
   transform-origin: 50% 15%;
-  transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+  will-change: transform;
   text-shadow:
     var(--o) 0 0 var(--ink),
     calc(-1 * var(--o)) 0 0 var(--ink),
@@ -400,8 +467,17 @@ button.px:active {
   color: var(--cons);
 }
 .tile.drag {
-  transition: none;
   z-index: 10;
+}
+/* a narrow і is as easy to grab as a wide ш */
+.tile::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 64px);
+  height: max(100%, 64px);
+  transform: translate(-50%, -50%);
 }
 .tile span {
   display: block;
@@ -419,10 +495,7 @@ button.px:active {
 .tile.hint span {
   animation: wiggle 0.9s ease-in-out infinite;
 }
-.tile.shake span {
-  animation: shake 0.4s steps(4);
-}
-.tile.idle:not(.jelly):not(.land) span {
+.tile.idle:not(.jelly):not(.land):not(.hint) span {
   animation: breathe 2.4s ease-in-out infinite;
   animation-delay: var(--dl, 0s);
 }
@@ -495,13 +568,13 @@ button.px:active {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(18px, 3.5vh, 30px);
+  gap: clamp(14px, 4dvh, 34px);
   padding: 16px;
   text-align: center;
 }
 .sent-pic {
-  width: clamp(88px, 15vh, 124px);
-  height: clamp(88px, 15vh, 124px);
+  width: clamp(64px, 15dvh, 124px);
+  aspect-ratio: 1;
   display: grid;
   place-items: center;
   background: var(--cream-hi);
@@ -514,9 +587,10 @@ button.px:active {
   margin: 0;
   font-family: var(--f-read);
   font-weight: 900;
-  font-size: clamp(1.7rem, 6.6vw, 2.6rem);
+  font-size: clamp(1.5rem, min(6.6vw, 6.4dvh), 2.6rem);
   line-height: 1.6;
-  max-width: 22ch;
+  max-width: 24ch;
+  text-align: center;
   text-wrap: balance;
   background: var(--cream-hi);
   padding: 0.15em 0.6em;
@@ -529,70 +603,211 @@ button.px:active {
   animation: tokin 0.45s steps(5) backwards;
   animation-delay: var(--d, 0s);
 }
+.tok .tw,
+.blank .tw {
+  display: inline-block;
+}
 .tok.on,
 .blank.on {
   background: var(--ochre);
 }
+.on .tw {
+  animation: wordHop 0.42s ease-out;
+}
+.ping .tw {
+  animation: jelly 0.5s ease-out;
+}
+.tok.new {
+  color: var(--turq);
+}
 .blank {
-  min-width: 2.4em;
-  line-height: 1.2;
+  min-width: 2.6em;
+  line-height: 1.25;
+  border-radius: 6px;
+  background-color: rgba(30, 140, 147, 0.12);
   background-image: linear-gradient(90deg, var(--turq) 60%, transparent 60%);
   background-size: 14px 5px;
   background-repeat: repeat-x;
   background-position: bottom;
 }
 .blank .tw {
-  visibility: hidden;
+  color: transparent;
+}
+.blank.ghost .tw {
+  color: rgba(59, 29, 14, 0.24);
+}
+.blank.hint {
+  animation: blankPulse 1s ease-in-out infinite;
 }
 .blank.hot {
-  background-color: rgba(30, 140, 147, 0.18);
+  background-color: rgba(233, 162, 59, 0.5);
+  animation: placePulse 0.7s ease-in-out infinite;
 }
 .blank.filled {
+  background-color: transparent;
   background-image: linear-gradient(var(--turq), var(--turq));
   background-size: 100% 5px;
 }
+.blank.filled.on {
+  background-color: var(--ochre);
+}
 .blank.filled .tw {
-  visibility: visible;
   color: var(--turq);
-  display: inline-block;
-  animation: pop 0.4s steps(4);
+}
+.blank.filled:not(.on) .tw {
+  animation: land 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .choices {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 18px;
+  gap: 20px;
 }
-.choice {
+/* felt word tiles */
+.word-tile {
   position: relative;
-  background: var(--cream-hi);
+  min-width: max(3em, 72px);
+  min-height: 60px;
+  padding: 0.18em 0.7em;
   font-family: var(--f-read);
   font-weight: 900;
-  font-size: clamp(1.5rem, 6vw, 2rem);
-  padding: 0.25em 0.75em;
-  min-width: 3.2em;
+  font-size: clamp(1.4rem, min(6vw, 6dvh), 2.1rem);
+  line-height: 1.3;
+  color: var(--cream-hi);
+  background: var(--tile-c);
   touch-action: none;
+  will-change: transform;
+  --b: var(--ink);
 }
-.choice.drag {
+.word-tile::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 2px dashed rgba(255, 243, 218, 0.45);
+  pointer-events: none;
+}
+.word-tile.w0 {
+  --tile-c: var(--turq);
+  --s: var(--turq-edge);
+}
+.word-tile.w1 {
+  --tile-c: var(--red);
+  --s: var(--red-edge);
+}
+.word-tile.w2 {
+  --tile-c: #8a5a12;
+  --s: #55360a;
+}
+.word-tile span {
+  display: block;
+}
+.word-tile.drag {
   z-index: 10;
 }
-.choice.back {
-  transition: transform 0.35s steps(5);
+.word-tile.jelly span {
+  animation: jelly 0.55s cubic-bezier(0.3, 0.7, 0.4, 1);
 }
-.choice.wrong {
-  animation: shake 0.4s steps(4);
+.word-tile.used {
+  visibility: hidden;
 }
-.choice.right {
-  background: var(--good);
-  color: var(--cream-hi);
-  --s: var(--good-edge);
+
+/* story */
+.story-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 3dvh, 26px);
+  padding: 12px;
 }
-.choice:disabled {
-  opacity: 0.35;
-  cursor: default;
+.story {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+  width: min(100%, 760px);
+  max-height: calc(100% - 5.2rem);
+  background: var(--color-turq);
+  animation: storyIn 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
-.choice.right:disabled {
-  opacity: 1;
+.story canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.story .again {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--brown);
+  background: rgba(255, 243, 218, 0.8);
+}
+
+/* the steppe wind that opens every word */
+.gust {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.gust .streak,
+.gust .blade {
+  position: absolute;
+  left: 0;
+  width: var(--l);
+  height: 4px;
+  background: rgba(255, 255, 255, 0.75);
+  transform: translateX(-160px);
+  animation: gust var(--ms) cubic-bezier(0.4, 0.1, 0.7, 0.9) forwards;
+}
+.gust .blade {
+  width: 14px;
+  height: 5px;
+  background: var(--color-good);
+}
+.gust .qanbaq {
+  position: absolute;
+  left: 0;
+  bottom: 8%;
+  width: clamp(52px, 13%, 84px);
+  aspect-ratio: 1;
+  animation: gust var(--ms) linear forwards;
+}
+.gust .qanbaq img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: roll calc(var(--ms) * 1.2) linear infinite;
+}
+.dust {
+  position: absolute;
+  z-index: 3;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: dust 0.55s ease-out forwards;
+}
+/* the arc under a syllable, as in the primer */
+.syl-arc {
+  position: absolute;
+  z-index: 1;
+  height: calc(var(--f) * 0.2);
+  border: solid var(--color-ochre);
+  border-width: 0 0 calc(var(--f) * 0.06) 0;
+  border-radius: 0 0 50% 50%;
+  pointer-events: none;
+  animation: arcIn 0.25s ease-out;
+}
+.syl-arc.read {
+  opacity: 0.55;
 }
 
 /* companion bar */
@@ -604,19 +819,30 @@ button.px:active {
   flex-wrap: wrap;
 }
 .bota {
-  width: 76px;
+  width: 88px;
   flex: none;
+  transform-origin: 50% 100%;
+  animation: botaBreathe 3.2s ease-in-out infinite;
 }
 .bota canvas {
   display: block;
   width: 100%;
-  height: auto;
+  aspect-ratio: 130 / 112;
 }
 .bota.happy {
-  animation: hop 0.5s steps(3) 2;
+  animation: hop 0.5s steps(4) 2;
+}
+.bota.excited {
+  animation: hop 0.34s steps(4) 3;
+}
+.bota.cheering {
+  animation: hop 0.45s steps(4) 4;
 }
 .bota.hmm {
-  animation: tilt 0.6s steps(3);
+  animation: tilt 0.8s steps(6);
+}
+.bota.listening {
+  animation: lean 1.4s ease-in-out;
 }
 .bubble {
   flex: 1 1 140px;
@@ -665,6 +891,8 @@ dialog::backdrop {
 }
 .dlg {
   padding: 22px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -738,12 +966,6 @@ dialog::backdrop {
     opacity: 0;
   }
 }
-@keyframes pulse {
-  50% {
-    transform: scale(1.1);
-    background: rgba(255, 243, 218, 0.85);
-  }
-}
 @keyframes wiggle {
   25% {
     transform: rotate(-9deg);
@@ -808,24 +1030,6 @@ dialog::backdrop {
     transform: scale(1.1);
   }
 }
-@keyframes shake {
-  20%,
-  60% {
-    transform: translateX(-8px);
-  }
-  40%,
-  80% {
-    transform: translateX(8px);
-  }
-}
-@keyframes pop {
-  from {
-    transform: scale(0.3);
-  }
-  to {
-    transform: scale(1);
-  }
-}
 @keyframes tokin {
   from {
     transform: translateY(-40px);
@@ -840,6 +1044,72 @@ dialog::backdrop {
 @keyframes tilt {
   50% {
     transform: rotate(-8deg);
+  }
+}
+@keyframes lean {
+  30%,
+  70% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes botaBreathe {
+  50% {
+    transform: scale(1.015, 0.975);
+  }
+}
+@keyframes placePulse {
+  50% {
+    transform: scale(1.12);
+  }
+}
+@keyframes blankPulse {
+  50% {
+    background-color: rgba(233, 162, 59, 0.6);
+  }
+}
+@keyframes wordHop {
+  40% {
+    transform: translateY(-22%) scale(1.08);
+  }
+}
+@keyframes storyIn {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes invite {
+  50% {
+    transform: scale(1.06);
+  }
+}
+@keyframes dust {
+  to {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)));
+    opacity: 0;
+  }
+}
+@keyframes gust {
+  from {
+    transform: translateX(-160px);
+  }
+  to {
+    transform: translateX(calc(var(--w) + 60px));
+  }
+}
+@keyframes roll {
+  to {
+    transform: rotate(900deg);
+  }
+}
+@keyframes bump {
+  50% {
+    transform: translateY(-34px);
+  }
+}
+@keyframes arcIn {
+  from {
+    transform: scaleX(0);
   }
 }
 @keyframes fly {
@@ -986,10 +1256,11 @@ dialog::backdrop {
 }
 
 .hero-actions {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px;
+  gap: 12px 14px;
+  justify-content: center;
   align-items: center;
 }
 .foot-btns {
@@ -1189,4 +1460,59 @@ dialog::backdrop {
 .reward-meta {
   font-size: 13px;
   color: var(--muted);
+}
+
+/* a phone held sideways: every pixel of height goes to the game */
+@media (max-height: 500px) {
+  .topbar {
+    padding-block: 6px 8px;
+  }
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+  }
+  .footbar {
+    flex-wrap: nowrap;
+    padding-block: 2px 6px;
+  }
+  .footbar .bota {
+    width: 58px;
+  }
+  .bubble {
+    font-size: 1.15rem;
+  }
+  .actions .btn.next {
+    min-height: 46px;
+    font-size: 1.3rem;
+  }
+  .sent-wrap {
+    gap: 14px;
+    padding: 8px;
+  }
+  .sent-pic {
+    display: none;
+  }
+  .word-tile {
+    min-height: 52px;
+  }
+  .story-stage {
+    flex-direction: row;
+    gap: 22px;
+  }
+  .story {
+    width: auto;
+    height: 100%;
+    max-height: 100%;
+  }
+  .hero-in {
+    grid-template-columns: auto auto auto auto;
+    padding-block: 10px 14px;
+  }
+  .hero-actions {
+    grid-column: auto;
+    max-width: 300px;
+  }
+  .logo {
+    width: 72px;
+  }
 }
