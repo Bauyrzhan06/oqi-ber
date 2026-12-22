@@ -1,4 +1,4 @@
-import { LOGO, ORNAMENT, STAR, TITLE_FONT, type Grid } from './grids'
+import { LOGO, ORNAMENT, QANBAQ, QANBAQ_TWIGS, STAR, TITLE_FONT, type Grid } from './grids'
 
 /**
  * SVG <rect>s for the '#' pixels of a grid, merging each horizontal run into one rect.
@@ -148,3 +148,11 @@ export function titleSvg(
     '</svg>'
   )
 }
+
+/** Қаңбақ, the tumbleweed that rolls across the steppe when the wind blows. */
+export const QANBAQ_URL = svgDataUrl(
+  `<svg ${SVG_NS} viewBox="0 0 12 12" shape-rendering="crispEdges">` +
+    gridRects(QANBAQ, '#8C5A2B') +
+    gridRects(QANBAQ_TWIGS, '#D6A955') +
+    '</svg>',
+)

@@ -1,14 +1,27 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
 import { useGame, type StageControls } from '../app/game'
 import { playSfx } from '../audio/sfx'
-import { phrases, words, type Word } from '../content'
+import { phrases, plainSentence, words, type Word } from '../content'
 import { isVowel, lettersOf } from '../content/letters'
 import { letterSyllableMap, splitSyllables } from '../content/syllables'
 import { distractorLetters } from '../game/difficulty'
-import { DRAG_THRESHOLD, clampToStage, letterSize, nearestSlot, scatter, swing } from '../game/layout'
+import { DRAG_THRESHOLD, MAGNET, clampToStage, dropTarget, letterSize, scatter } from '../game/layout'
+import {
+  SPRINGS,
+  advance,
+  aim,
+  bodyTransform,
+  createBody,
+  jump,
+  settle,
+  type Body,
+  type Spring,
+} from '../game/spring'
+import { INTRO_MS, blow, gustReaches } from '../game/wind'
 import { pick, wait } from '../lib/random'
 import type { Difficulty, ReadMode } from '../lib/storage'
-import { confetti, flash, particles } from '../ui/effects'
+import { confetti, dust, flash, particles, reducedMotion, windGust } from '../ui/effects'
+import { FrameLoop } from '../ui/loop'
 import { WordPicture } from '../ui/pictures'
 
 interface Slot {
@@ -23,37 +36,44 @@ interface Slot {
 }
 interface Tile {
   ch: string
-  distractor: boolean
+  /** An extra letter that belongs to no slot (hard level). */
+  extra: boolean
   el: HTMLButtonElement
+  body: Body
   placed: Slot | null
-  x: number
-  y: number
-  /** Home spot it flies back to. */
+  /** Free spot it flies back to. */
   hx: number
   hy: number
   w: number
   h: number
+  /** Misses in a row; after two the right place lights up. */
+  misses: number
 }
 interface Drag {
   t: Tile
   id: number
+  /** Finger minus letter position when it was picked up. */
+  gx: number
+  gy: number
   sx: number
   sy: number
-  ox: number
-  oy: number
   lx: number
-  rot: number
+  /** Where the finger holds the letter; the letter itself follows on a spring. */
+  x: number
+  y: number
   moved: boolean
   hot: Slot | null
 }
 
 const HINT_AFTER_MS = 9000
+/** Pause between repeats of a letter's sound while it is held. */
+const CHANT_PAUSE_MS = 950
 const ALL_LETTERS = [...new Set(words.flatMap((w) => lettersOf(w.word)))]
 
 /**
- * Step 1: the word appears whole and is read aloud, its letters burst out, and the child drags
- * each letter back into place. Supports 3 difficulty levels (easy silhouettes, medium blank slots,
- * hard blank slots + distractor letters) and syllable/letter reading modes.
+ * Step 1: the word appears whole and is read aloud, the steppe wind carries its letters off, and the
+ * child brings each one back. Letters move on springs (game/spring.ts) and say their sound while held.
+ * Three levels: grey letters to follow, empty places, empty places plus two extra letters.
  */
 export const BuildStage = memo(function BuildStage({
   word,
@@ -82,10 +102,7 @@ export const BuildStage = memo(function BuildStage({
     [difficulty, word.word],
   )
   const tileSpecs = useMemo(
-    () => [
-      ...letters.map((ch) => ({ ch, distractor: false })),
-      ...distractors.map((ch) => ({ ch, distractor: true })),
-    ],
+    () => [...letters.map((ch) => ({ ch, extra: false })), ...distractors.map((ch) => ({ ch, extra: true }))],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [word.id, difficulty],
   )
@@ -108,35 +125,59 @@ export const BuildStage = memo(function BuildStage({
     }))
     const tiles: Tile[] = [...stage.querySelectorAll<HTMLButtonElement>('.tile')].map((el) => ({
       ch: el.dataset.ch!,
-      distractor: el.dataset.distractor === '1',
+      extra: el.dataset.extra === '1',
       el,
+      body: createBody(),
       placed: null,
-      x: 0,
-      y: 0,
       hx: 0,
       hy: 0,
       w: 0,
       h: 0,
+      misses: 0,
     }))
-    const realTiles = tiles.filter((t) => !t.distractor)
-    const extraTiles = tiles.filter((t) => t.distractor)
+    const own = tiles.filter((t) => !t.extra)
+    const extras = tiles.filter((t) => t.extra)
+    const calm = reducedMotion()
 
     let alive = true
-    let busy = true
+    /** 'wait' ignores touches, 'wind' can be cut short by one, 'play' is the child's turn. */
+    let phase: 'wait' | 'wind' | 'play' = 'wait'
     let drag: Drag | null = null
     let size = 64
     let hintTimer = 0
     let seq = 0
+    let needsLayout = false
+    let stopGust = () => {}
+    const timers = new Set<number>()
 
-    const say = (t: string) => controls.say(t)
-    const speak = (t: string, rate = 0.8) => speaker.speak(t, { rate })
-    const pos = (t: Tile, scale = 1, rot = 0) => {
-      t.el.style.transform = `translate(${t.x}px,${t.y}px) rotate(${rot.toFixed(1)}deg) scale(${scale})`
+    function later(ms: number, f: () => void) {
+      const id = window.setTimeout(() => {
+        timers.delete(id)
+        if (alive) f()
+      }, ms)
+      timers.add(id)
     }
-    const jelly = (el: Element) => flash(el, 'jelly', 600, ['land'])
-    const land = (el: Element) => flash(el, 'land', 500, ['jelly'])
+    const speak = (t: string, rate = 0.8) => speaker.speak(t, { rate })
+    const hop = (t: Tile) => flash(t.el, 'glow', 520, ['jelly', 'land'])
+    const jelly = (el: Element) => flash(el, 'jelly', 600, ['land', 'glow'])
 
-    function layout(rescatter: boolean) {
+    const loop = new FrameLoop((dt) => {
+      let moving = false
+      for (const t of tiles) {
+        if (calm) jump(t.body)
+        else advance(t.body, dt)
+        if (!settle(t.body)) moving = true
+        t.el.style.transform = bodyTransform(t.body)
+      }
+      return moving || drag !== null
+    })
+    function send(t: Tile, x: number, y: number, spring: Spring) {
+      aim(t.body, x, y, spring)
+      loop.wake()
+    }
+
+    function layout() {
+      needsLayout = false
       const W = stage.clientWidth
       const H = stage.clientHeight
       size = letterSize(
@@ -155,283 +196,311 @@ export const BuildStage = memo(function BuildStage({
       const sTop = Math.round(H * 0.5 - slotsBox.offsetHeight / 2)
       slotsBox.style.top = sTop + 'px'
       stage.style.setProperty('--t', Math.round(Math.max(30, Math.min(size * 1.4, sTop - 20)) / 2.1) + 'px')
-      slots.forEach((s, k) => {
+      slots.forEach((s) => {
         s.x = slotsBox.offsetLeft + s.el.offsetLeft
         s.y = slotsBox.offsetTop + s.el.offsetTop
         s.w = s.el.offsetWidth
         s.h = s.el.offsetHeight
-        const t = realTiles[k]
-        t.w = s.w
-        t.h = s.h
-        t.el.style.width = s.w + 'px'
-        t.el.style.height = s.h + 'px'
       })
-      const refW = slots[0]?.w ?? Math.round(size * 0.72)
-      const refH = slots[0]?.h ?? Math.round(size * 1.1)
-      for (const t of extraTiles) {
-        t.w = refW
-        t.h = refH
-        t.el.style.width = refW + 'px'
-        t.el.style.height = refH + 'px'
-      }
+      tiles.forEach((t) => {
+        const like = slots.find((s) => s.ch === t.ch) ?? slots[0]
+        t.w = like.w
+        t.h = like.h
+        t.el.style.width = t.w + 'px'
+        t.el.style.height = t.h + 'px'
+      })
       reveal.style.top = Math.max(8, sTop - reveal.offsetHeight - 10) + 'px'
-      if (rescatter) {
-        const spots = scatter({
-          width: W,
-          height: H,
-          slotsTop: sTop,
-          slotsBottom: sTop + slotsBox.offsetHeight,
-          tileW: Math.max(...tiles.map((t) => t.w)),
-          tileH: Math.max(...tiles.map((t) => t.h)),
-          count: tiles.length,
-        })
-        tiles.forEach((t, k) => {
-          t.hx = Math.min(spots[k].x, W - t.w - 8)
-          t.hy = spots[k].y
-        })
-      }
-      for (const t of tiles) {
-        if (t.placed) {
-          t.x = t.placed.x
-          t.y = t.placed.y
-        } else {
-          t.x = t.hx
-          t.y = t.hy
-        }
-        pos(t)
-      }
+      const spots = scatter({
+        width: W,
+        height: H,
+        slotsTop: sTop,
+        slotsBottom: sTop + slotsBox.offsetHeight,
+        tileW: Math.max(...tiles.map((t) => t.w)),
+        tileH: Math.max(...tiles.map((t) => t.h)),
+        count: tiles.length,
+      })
+      tiles.forEach((t, k) => {
+        t.hx = Math.max(4, Math.min(spots[k].x, W - t.w - 8))
+        t.hy = spots[k].y
+        aim(t.body, t.placed?.x ?? t.hx, t.placed?.y ?? t.hy, SPRINGS.home)
+        jump(t.body)
+        t.el.style.transform = bodyTransform(t.body)
+      })
     }
 
     function clearHint() {
       clearTimeout(hintTimer)
       stage.querySelectorAll('.hint').forEach((x) => x.classList.remove('hint'))
     }
+    function showPlace(t: Tile) {
+      const s = slots.find((s) => !s.tile && s.ch === t.ch)
+      if (!s || t.extra) return
+      s.el.classList.add('hint')
+      t.el.classList.add('hint')
+    }
     function resetHint() {
       clearHint()
       hintTimer = window.setTimeout(() => {
         const s = slots.find((s) => !s.tile)
-        const t = s && realTiles.find((t) => !t.placed && t.ch === s.ch)
-        if (!s || !t) return
-        s.el.classList.add('hint')
-        t.el.classList.add('hint')
-        void speak(s.ch)
+        const t = s && own.find((t) => !t.placed && t.ch === s.ch)
+        if (!t) return
+        showPlace(t)
+        void speak(t.ch)
       }, HINT_AFTER_MS)
     }
 
     function placeTile(t: Tile, s: Slot) {
       s.tile = t
       t.placed = s
-      t.x = s.x
-      t.y = s.y
+      t.misses = 0
       t.el.classList.remove('idle')
-      pos(t)
-      land(t.el)
-      playSfx('snap')
+      send(t, s.x, s.y, SPRINGS.land)
+      flash(t.el, 'land', 500, ['jelly', 'glow'])
+      dust(stage, s.x + s.w / 2, s.y + s.h * 0.85)
+      playSfx('snap', slots.filter((x) => x.tile).length - 1)
       resetHint()
-      if (slots.every((s) => s.tile)) setTimeout(() => void wordBuilt(), 380)
+      if (slots.every((x) => x.tile)) {
+        phase = 'wait'
+        later(420, () => void wordBuilt())
+      }
+    }
+    function miss(t: Tile) {
+      playSfx('boing')
+      controls.bota('hmm')
+      controls.say('Тағы көрейік!')
+      jelly(t.el)
+      onMistake()
+      t.misses++
+    }
+
+    /** Draws the primer's arc under a syllable while it is read. */
+    function arc(group: Slot[]): HTMLElement {
+      const el = document.createElement('i')
+      const last = group[group.length - 1]
+      el.className = 'syl-arc'
+      el.style.left = group[0].x + 'px'
+      el.style.width = last.x + last.w - group[0].x + 'px'
+      el.style.top = last.y + last.h * 0.96 + 'px'
+      stage.appendChild(el)
+      return el
     }
 
     async function wordBuilt() {
-      busy = true
       clearHint()
-      for (const t of extraTiles) t.el.classList.add('gone')
+      controls.look(null)
+      for (const t of extras) {
+        send(t, stage.clientWidth + 80, t.hy - 90, SPRINGS.drift)
+        later(700, () => t.el.classList.add('gone'))
+      }
+      if (extras.length) playSfx('wind')
       const my = ++seq
       const live = () => alive && my === seq
+      controls.bota('listening')
 
       if (readMode === 'syllables' && syllables.length > 1) {
-        say(syllables.join(' · '))
+        controls.say(syllables.join(' · '))
         for (let si = 0; si < syllables.length; si++) {
           const group = slots.filter((_, idx) => sylMap[idx] === si)
-          group.forEach((s) => s.tile?.el.classList.add('glow'))
-          const syl = syllables[si]
-          if (speaker.clipUrl(syl)) {
-            await speaker.speak(syl, { rate: 0.78 })
-          } else {
-            for (const s of group) {
-              await speak(s.ch)
-              if (!live()) return
-            }
-          }
-          group.forEach((s) => s.tile?.el.classList.remove('glow'))
+          const under = arc(group)
+          group.forEach((s) => hop(s.tile!))
+          if (speaker.clipUrl(syllables[si])) await speaker.speak(syllables[si], { rate: 0.78 })
+          else for (const s of group) if (live()) await speak(s.ch)
+          under.classList.add('read')
           if (!live()) return
-          await wait(90)
+          await wait(140)
         }
       } else {
         for (const s of slots) {
-          s.tile!.el.classList.add('glow')
+          hop(s.tile!)
           await speak(s.ch)
-          s.tile!.el.classList.remove('glow')
           if (!live()) return
           await wait(60)
         }
       }
-
+      if (!live()) return
+      stage.querySelectorAll('.syl-arc').forEach((x) => x.remove())
       stage.classList.add('built')
       reveal.classList.add('show')
-      realTiles.forEach((t) => t.el.classList.add('glow'))
+      slots.forEach((s, k) => later(k * 60, () => hop(s.tile!)))
       playSfx('win')
       confetti(fxLayer(), reveal)
       controls.bota('happy')
-      setTimeout(() => {
-        if (!live()) return
+      later(450, () => {
         reveal.querySelector('.act')?.classList.add('act-' + (word.act || 'bounce'))
         particles(word.fx, stage, reveal)
-      }, 450)
+      })
       await speaker.speak(word.word, { rate: 0.75 })
       if (!live()) return
-      realTiles.forEach((t) => t.el.classList.remove('glow'))
       const p = pick(phrases.praise)
-      say(p)
+      controls.say(p)
       await speaker.speak(p)
       if (!live()) return
-      busy = false
       onDone()
     }
 
+    /** Lets the wind take a letter from its place, or blow an extra one in from outside. */
+    function blowAway(t: Tile) {
+      if (t.placed) {
+        t.placed.tile = null
+        t.placed = null
+        blow(t.body)
+      } else if (t.el.classList.contains('gone')) {
+        t.el.classList.remove('gone')
+        t.body.x = -t.w - 20
+        t.body.y = t.hy
+      } else return
+      t.el.classList.add('idle')
+      send(t, t.hx, t.hy, SPRINGS.drift)
+      jelly(t.el)
+      playSfx('pop')
+    }
+    function startPlay() {
+      phase = 'play'
+      if (needsLayout) layout()
+      controls.say('Әріптерді орнына қой')
+      resetHint()
+    }
     async function intro() {
       const my = ++seq
       const live = () => alive && my === seq
-      say('Тыңда!')
-      // The word first appears whole, is read aloud, then its letters burst out.
-      realTiles.forEach((t, k) => {
+      controls.say('Тыңда!')
+      own.forEach((t, k) => {
         t.placed = slots[k]
         slots[k].tile = t
       })
-      for (const t of extraTiles) t.el.classList.add('gone')
-      layout(true)
+      extras.forEach((t) => t.el.classList.add('gone'))
+      layout()
       await wait(350)
       if (!live()) return
-      realTiles.forEach((t) => t.el.classList.add('glow'))
+      controls.bota('listening')
+      own.forEach((t, k) => later(k * 50, () => hop(t)))
       await speaker.speak(word.word, { rate: 0.75 })
       if (!live()) return
-      realTiles.forEach((t) => t.el.classList.remove('glow'))
-      await wait(200)
-      realTiles.forEach((t, k) =>
-        setTimeout(() => {
-          if (!live()) return
-          t.placed!.tile = null
-          t.placed = null
-          t.x = t.hx
-          t.y = t.hy
-          pos(t)
-          t.el.classList.add('idle')
-          jelly(t.el)
-          playSfx('pop')
-        }, k * 110),
-      )
-      extraTiles.forEach((t, k) =>
-        setTimeout(
-          () => {
-            if (!live()) return
-            t.el.classList.remove('gone')
-            t.x = t.hx
-            t.y = t.hy
-            pos(t)
-            t.el.classList.add('idle')
-            jelly(t.el)
-            playSfx('pop')
-          },
-          (realTiles.length + k) * 110,
-        ),
-      )
-      await wait(tiles.length * 110 + 450)
+      await wait(250)
       if (!live()) return
-      busy = false
-      say('Әріптерді орнына қой')
+      phase = 'wind'
+      controls.bota('excited')
+      playSfx('wind')
+      stopGust = windGust(stage)
+      const W = stage.clientWidth
+      own.forEach((t) => later(gustReaches(t.body.x + t.w / 2, W), () => blowAway(t)))
+      extras.forEach((t, k) => later(120 + k * 160, () => blowAway(t)))
+      await wait(calm ? 500 : INTRO_MS)
+      if (!live() || phase !== 'wind') return
+      startPlay()
       void speak('Әріптерді орнына қой', 0.85)
-      resetHint()
+    }
+    /** A child who already reaches for a letter does not have to wait for the wind to finish. */
+    function skipWind() {
+      seq++
+      tiles.forEach(blowAway)
+      startPlay()
     }
 
     const tileOf = (el: Element | null) => tiles.find((t) => t.el === el)
 
+    /** Says the letter now and again about once a second for as long as it is held. */
+    async function chant(d: Drag) {
+      while (alive && drag === d) {
+        await speak(d.t.ch)
+        await wait(CHANT_PAUSE_MS)
+      }
+    }
+    function target(d: Drag) {
+      return dropTarget({ x: d.x, y: d.y, w: d.t.w, h: d.t.h }, d.t.extra ? null : d.t.ch, slots, size)
+    }
+
     function onDown(e: PointerEvent) {
-      const target = e.target as Element
-      const sl = target.closest<HTMLElement>('.slot')
-      if (sl && !busy) {
-        void speak(sl.dataset.ch!)
-        flash(sl, 'ping', 500)
+      if (drag) return // a second finger or a resting palm
+      const el = e.target as Element
+      if (phase === 'wind') skipWind()
+      if (phase !== 'play') return
+      const t = tileOf(el.closest('.tile'))
+      if (!t) {
+        const s = el.closest<HTMLElement>('.slot')
+        if (s) {
+          void speak(s.dataset.ch!)
+          flash(s, 'ping', 500)
+        }
         return
       }
-      const t = tileOf(target.closest('.tile'))
-      if (!t || busy) return
-      void speak(t.ch)
       jelly(t.el)
-      if (t.placed) return
+      if (t.placed) {
+        void speak(t.ch)
+        return
+      }
       e.preventDefault()
       t.el.setPointerCapture(e.pointerId)
       clearHint()
       drag = {
         t,
         id: e.pointerId,
+        gx: e.clientX - t.body.x,
+        gy: e.clientY - t.body.y,
         sx: e.clientX,
         sy: e.clientY,
-        ox: t.x,
-        oy: t.y,
         lx: e.clientX,
-        rot: 0,
+        x: t.body.x,
+        y: t.body.y,
         moved: false,
         hot: null,
       }
       t.el.classList.remove('idle')
       t.el.classList.add('drag')
+      t.body.ts = 1.18
+      send(t, t.body.x, t.body.y, SPRINGS.hold)
       playSfx('pick')
-      pos(t, 1.15)
+      controls.look({ x: e.clientX, y: e.clientY })
+      void chant(drag)
     }
     function onMove(e: PointerEvent) {
-      if (!drag || e.pointerId !== drag.id) return
-      const dx = e.clientX - drag.sx
-      const dy = e.clientY - drag.sy
-      if (Math.hypot(dx, dy) > DRAG_THRESHOLD) drag.moved = true
-      const t = drag.t
-      const p = clampToStage({ x: drag.ox + dx, y: drag.oy + dy }, t, {
+      const d = drag
+      if (!d || e.pointerId !== d.id) return
+      if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > DRAG_THRESHOLD) d.moved = true
+      const p = clampToStage({ x: e.clientX - d.gx, y: e.clientY - d.gy }, d.t, {
         w: stage.clientWidth,
         h: stage.clientHeight,
       })
-      t.x = p.x
-      t.y = p.y
-      drag.rot = swing(drag.rot, e.clientX - drag.lx)
-      drag.lx = e.clientX
-      pos(t, 1.15, drag.rot)
-      const s = nearestSlot(t, slots, size)
-      if (s !== drag.hot) {
-        drag.hot?.el.classList.remove('hot')
-        s?.el.classList.add('hot')
-        drag.hot = s
+      d.x = p.x
+      d.y = p.y
+      // The letter swings like it hangs from the finger.
+      d.t.body.vr = Math.max(-420, Math.min(420, d.t.body.vr + (e.clientX - d.lx) * 5))
+      d.lx = e.clientX
+      const to = target(d)
+      const hot = to?.right ? to.slot : null
+      const pull = hot ? MAGNET : 0
+      send(d.t, p.x + ((hot?.x ?? 0) - p.x) * pull, p.y + ((hot?.y ?? 0) - p.y) * pull, SPRINGS.hold)
+      if (hot !== d.hot) {
+        d.hot?.el.classList.remove('hot')
+        hot?.el.classList.add('hot')
+        d.hot = hot
       }
+      controls.look({ x: e.clientX, y: e.clientY })
     }
     function onUp(e: PointerEvent) {
-      if (!drag || e.pointerId !== drag.id) return
-      const { t, moved, hot } = drag
+      const d = drag
+      if (!d || e.pointerId !== d.id) return
       drag = null
-      hot?.el.classList.remove('hot')
-      t.el.classList.remove('drag')
-      const s = moved && e.type === 'pointerup' ? nearestSlot(t, slots, size) : null
-      if (s && !t.distractor && s.ch === t.ch) return placeTile(t, s)
-      if (s) {
-        playSfx('nope')
-        controls.bota('hmm')
-        flash(t.el, 'shake', 450)
-        onMistake()
-      }
-      t.el.classList.add('idle')
-      t.x = t.hx
-      t.y = t.hy
-      pos(t)
+      d.hot?.el.classList.remove('hot')
+      d.t.el.classList.remove('drag')
+      d.t.body.ts = 1
+      controls.look(null)
+      const to = d.moved && e.type === 'pointerup' ? target(d) : null
+      if (to?.right) return placeTile(d.t, to.slot)
+      if (to) miss(d.t)
+      d.t.el.classList.add('idle')
+      send(d.t, d.t.hx, d.t.hy, SPRINGS.home)
+      if (needsLayout) layout()
       resetHint()
+      if (d.t.misses >= 2) showPlace(d.t)
     }
-    // Keyboard: Enter/Space on a tile puts it in place.
+    // Keyboard: Enter/Space on a letter puts it in place.
     function onClick(e: MouseEvent) {
-      if (e.detail !== 0 || busy) return
+      if (e.detail !== 0 || phase !== 'play' || drag) return
       const t = tileOf((e.target as Element).closest('.tile'))
       if (!t || t.placed) return
       void speak(t.ch)
-      if (t.distractor) {
-        playSfx('nope')
-        controls.bota('hmm')
-        flash(t.el, 'shake', 450)
-        onMistake()
-        return
-      }
+      if (t.extra) return miss(t)
       const s = slots.find((s) => !s.tile && s.ch === t.ch)
       if (s) placeTile(t, s)
     }
@@ -442,21 +511,40 @@ export const BuildStage = memo(function BuildStage({
     stage.addEventListener('pointercancel', onUp)
     stage.addEventListener('click', onClick)
     let rz = 0
+    let first = true
     const ro = new ResizeObserver(() => {
+      if (first) {
+        first = false // fires once on observe
+        return
+      }
       clearTimeout(rz)
       rz = window.setTimeout(() => {
-        if (!drag && !busy) layout(true)
+        // Turning the phone mid-drag or mid-wind: lay out as soon as that is over.
+        if (drag || phase === 'wind') needsLayout = true
+        else layout()
       }, 120)
     })
     ro.observe(stage)
     controls.onListen(() => void speaker.speak(word.word, { rate: 0.75 }))
-    speaker.preload([word.word, ...letters, ...distractors, ...syllables, ...phrases.praise, ...phrases.ui])
+    speaker.preload([
+      word.word,
+      ...letters,
+      ...distractors,
+      ...syllables,
+      plainSentence(word),
+      ...phrases.praise,
+      ...phrases.ui,
+    ])
     void intro()
 
     return () => {
       alive = false
+      loop.stop()
+      stopGust()
       clearHint()
       clearTimeout(rz)
+      timers.forEach(clearTimeout)
+      controls.look(null)
       ro.disconnect()
       stage.removeEventListener('pointerdown', onDown)
       stage.removeEventListener('pointermove', onMove)
@@ -496,10 +584,10 @@ export const BuildStage = memo(function BuildStage({
       {tileSpecs.map((spec, k) => (
         <button
           key={k}
-          className={`tile ${isVowel(spec.ch) ? 'v' : 'c'} ${spec.distractor ? 'distractor' : ''}`}
+          className={`tile ${isVowel(spec.ch) ? 'v' : 'c'}`}
           style={{ '--dl': `${(k * 0.37).toFixed(2)}s` } as React.CSSProperties}
           data-ch={spec.ch}
-          data-distractor={spec.distractor ? '1' : '0'}
+          data-extra={spec.extra ? '1' : '0'}
           aria-label={spec.ch}
         >
           <span>{spec.ch}</span>

@@ -4,22 +4,26 @@ A children's game for learning to read in Kazakh (ages 3–7). Prototype.
 
 ## How to Play
 
-1. The full word appears and is read aloud, then the letters scatter.
-2. The child drags the letters back into place. Each letter is voiced aloud.
-3. The assembled word is read syllable by syllable (or letter by letter), then as a whole, while an illustration shows its meaning.
-4. The word is dragged (or tapped to select) into a sentence, and the sentence is read aloud. Every word in the sentence can be tapped to hear it spoken.
+1. The full word appears and is read aloud. Then the steppe wind blows, a _qañbaq_ (tumbleweed) rolls by, and the letters fly off.
+2. The child drags the letters back. A letter says its sound while it is held, is pulled gently towards its own place, and bounces home if dropped elsewhere. After two misses its place lights up.
+3. The word is read syllable by syllable, with the primer's arc under each one (or letter by letter), then as a whole, and a picture shows its meaning.
+4. The missing words are dragged (or tapped) into a sentence. Every word can be tapped to hear it. The sentence is read aloud with each word lighting up.
+5. Bota and the picture act the sentence out in a short scene. A tap plays it again.
+
+There are no timers, lives or losing.
 
 Vowels are red and consonants are blue, just like in the Kazakh "Әліппе" (primer). The host character is Bota the baby camel, who unlocks wearable Kazakh accessories as the child reads more words.
 
 ## Features
 
 - **95 Kazakh words** across 8 categories (animals, family, numbers 1–20, nature, home & food, colors, actions, transport), each with a 16×16 pixel illustration and pre-generated audio.
-- **3 difficulty levels**: Easy (letter silhouettes), Medium (blank slots), Hard (blank slots + distractor letters).
+- **3 difficulty levels**: Easy (letter and word silhouettes), Medium (blank places, two words missing from the sentence), Hard (blank places, extra letters and extra words).
+- **95 little scenes**: every category has its own story, from counting things one by one to painting the steppe in a colour (`src/game/story.ts`).
 - **Syllable & letter reading modes**: Kazakh syllabification (_буындап оқу_) with visual syllable grouping and per-syllable audio, plus classic letter-by-letter mode.
 - **Adaptive review**: tracks mistakes per word and offers a dedicated review mode for tricky words.
 - **Multiple child profiles & Bota rewards**: separate progress/settings per child and 8 unlockable rewards/accessories for Bota.
 - **Parental Gate & settings**: math parental gate for Google Play _Designed for Families_, KK/RU UI language toggle, independent voice/SFX volume & mute controls.
-- **Offline PWA**: bundled local fonts, `manifest.webmanifest`, and offline-first Service Worker (`public/sw.js`).
+- **Offline PWA**: the first visit saves the whole game (about 6 MB). The build lists every file and its hash in `sw.js` (`build/offline.ts`), so a changed recording or picture reaches everyone and only changed files are downloaded.
 
 ## Design
 
@@ -60,9 +64,25 @@ Other commands:
   Without `--force`, only missing clips are generated: after adding a word to `words.json`, simply run the script again. Passing `--voice kk-KZ-DauletNeural` generates audio with a male voice. Consonant sounds for letter-by-letter pronunciation are configured in `src/content/letters.json` (e.g., `м → ммм`, `б → бы`). To replace synthesized audio with a voice actor's recording, simply place their recording under the same filename. If a clip is missing, the game falls back to the device's speech synthesis.
 - **Illustrations**: 16×16 pixel art generated from `tools/sprites.py` in `assets/words/`; emojis remain only as a fallback.
 
+## Android (Capacitor)
+
+The build uses only relative paths and local files, so it can be wrapped as is:
+
+```
+npm install @capacitor/core @capacitor/cli @capacitor/android
+npx cap init "Оқи бер" kz.oqiber.app --web-dir dist
+npm run build
+npx cap add android
+npx cap sync
+npx cap open android
+```
+
+Choose the final app id before the first upload: Google Play does not let it change later.
+
 ## Next Steps
 
+The full plan (in Russian) is in `docs/PLAN.md`.
+
 - Record letters, words, and sentences with a native speaker.
-- Draw custom illustrations to replace emojis.
 - Review words and sentences with an educator and expand the list to 100+ words.
-- Package as an Android app with Capacitor and prepare it for the Google Play "Designed for Families" program.
+- Package as an Android app (see above) and prepare it for the Google Play "Designed for Families" program.

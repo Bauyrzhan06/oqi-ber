@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Speaker } from '../audio/speaker'
 import type { Progress } from '../lib/storage'
+import type { BotaMood } from '../ui/Bota'
 
 /** What every screen needs: the voice, saved progress and the fixed layer for confetti. */
 export interface Game {
@@ -22,7 +23,9 @@ export function useGame(): Game {
 export interface StageControls {
   /** Text in Бота's speech bubble. */
   say: (text: string) => void
-  bota: (mood: 'happy' | 'hmm') => void
+  bota: (mood: BotaMood) => void
+  /** Бота watches this point of the screen; null lets the eyes wander again. */
+  look: (at: { x: number; y: number } | null) => void
   /** Shows the ochre button in the corner; null hides it. */
   setNext: (next: { label: string; action: () => void } | null) => void
   /** The stage registers what the speaker button should read. */

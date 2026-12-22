@@ -8,6 +8,7 @@ const STRINGS = {
     readCount: (done: number, total: number) => `Оқылды: ${done} / ${total}`,
     parentsBtn: 'Ата-анаға',
     rewardsBtn: 'Ботаның сыйлықтары',
+    categories: 'Санаттар',
     parentsTitle: 'Ата-аналарға',
     parentsDesc: (count: number) =>
       `«Оқи бер» — ${count} қазақша сөз, екі кезең. Дауыстылар қызыл, дауыссыздар көк («Әліппе» бойынша).`,
@@ -58,6 +59,7 @@ const STRINGS = {
     readCount: (done: number, total: number) => `Прочитано: ${done} / ${total}`,
     parentsBtn: 'Для родителей',
     rewardsBtn: 'Подарки Боты',
+    categories: 'Категории',
     parentsTitle: 'Для родителей',
     parentsDesc: (count: number) =>
       `«Оқи бер» — ${count} казахских слов, два шага. Гласные красные, согласные синие, как в «Әліппе».`,

@@ -1,5 +1,6 @@
 import { plainSentence, type Word } from '../content'
 import { shuffle, type Rng } from '../lib/random'
+import type { Difficulty } from '../lib/storage'
 
 export interface Token {
   text: string
@@ -35,19 +36,70 @@ export function splitSentence(sentence: string): SplitSentence {
   }
 }
 
+/** "үреді." -> ["үреді", "."]: the word a child reads, and the punctuation that stays in the sentence. */
+export function splitTail(text: string): [word: string, tail: string] {
+  const m = /^(.*?)([.,!?…]*)$/.exec(text)!
+  return [m[1], m[2]]
+}
+
+/** A word missing from the sentence. */
+export interface Blank {
+  /** Index in `tokens`. */
+  token: number
+  text: string
+}
+
+export interface Puzzle {
+  /** In reading order. */
+  blanks: Blank[]
+  /** The words to put in, shuffled; on the hard level some belong nowhere. */
+  tiles: string[]
+  /** Show the missing words as faint shapes. */
+  silhouettes: boolean
+}
+
 /**
- * The target plus two other words to choose from, shuffled. Distractors come from the
- * same category when it has at least two other words, so the choice is about reading, not meaning.
+ * What is missing from the sentence at each level:
+ * easy: the new word and, in a longer sentence, its shortest other word, with their shapes showing;
+ * medium: the new word and one more, no shapes;
+ * hard: only the new word, but with two others from its category to choose between.
  */
-export function choicesFor(word: Word, all: readonly Word[], rng: Rng = Math.random): string[] {
-  const { target, capitalised } = splitSentence(word.sentence)
-  const fmt = (w: string) => (capitalised ? w[0].toUpperCase() + w.slice(1) : w)
-  const same = all.filter((x) => x.id !== word.id && x.category === word.category)
-  const pool = same.length >= 2 ? same : all.filter((x) => x.id !== word.id)
-  const others = shuffle(pool, rng)
-    .slice(0, 2)
-    .map((x) => fmt(x.word))
-  return shuffle([target, ...others], rng)
+export function sentencePuzzle(
+  word: Word,
+  all: readonly Word[],
+  difficulty: Difficulty,
+  rng: Rng = Math.random,
+): Puzzle {
+  const { tokens, target, capitalised } = splitSentence(word.sentence)
+  const blanks: Blank[] = [{ token: tokens.findIndex((t) => t.target), text: target }]
+
+  if (difficulty === 'hard') {
+    const fmt = (w: string) => (capitalised ? w[0].toUpperCase() + w.slice(1) : w)
+    const same = all.filter((x) => x.id !== word.id && x.category === word.category)
+    const pool = same.length >= 2 ? same : all.filter((x) => x.id !== word.id)
+    const others = shuffle(pool, rng)
+      .slice(0, 2)
+      .map((x) => fmt(x.word))
+    return { blanks, tiles: shuffle([target, ...others], rng), silhouettes: false }
+  }
+
+  const others = shuffle(
+    tokens
+      .map((t, token) => ({ token, text: splitTail(t.text)[0] }))
+      .filter((t) => t.token !== blanks[0].token),
+    rng,
+  )
+  if (difficulty === 'easy') others.sort((a, b) => a.text.length - b.text.length)
+  if (others.length && (difficulty === 'medium' || tokens.length >= 3)) blanks.push(others[0])
+  blanks.sort((a, b) => a.token - b.token)
+  return {
+    blanks,
+    tiles: shuffle(
+      blanks.map((b) => b.text),
+      rng,
+    ),
+    silhouettes: difficulty === 'easy',
+  }
 }
 
 export interface Range {
@@ -92,11 +144,9 @@ export function tokenAt(ranges: readonly Range[], charIndex: number): number {
   return ranges.findIndex((r) => charIndex >= r.start && charIndex < r.end)
 }
 
-/** Whether a dragged choice is close enough to the blank to drop into it. */
-export function overBlank(choice: DOMRectReadOnly, blank: DOMRectReadOnly): boolean {
-  const cx = choice.left + choice.width / 2
-  const cy = choice.top + choice.height / 2
-  return cx > blank.left - 30 && cx < blank.right + 30 && cy > blank.top - 40 && cy < blank.bottom + 40
+/** Whether a word held with its centre at (x, y) is close enough to drop into this blank. */
+export function overBlank(x: number, y: number, blank: DOMRectReadOnly): boolean {
+  return x > blank.left - 34 && x < blank.right + 34 && y > blank.top - 44 && y < blank.bottom + 44
 }
 
 export { plainSentence }

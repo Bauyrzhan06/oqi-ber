@@ -24,6 +24,16 @@ export function fakeAudio(samples = new Float32Array([0, 0, 0.5, 0.5, 0, 0]), sa
     destination: {},
     resume: async () => {},
     createGain: () => ({ gain: param(), connect: (n: unknown) => n }),
+    createBuffer: (_: number, length: number, rate: number) => {
+      const data = new Float32Array(length)
+      return { sampleRate: rate, getChannelData: () => data }
+    },
+    createBiquadFilter: () => ({
+      type: '',
+      Q: { value: 1 },
+      frequency: param(),
+      connect: (n: unknown) => n,
+    }),
     createOscillator: () => {
       const o = {
         type: 'sine',
@@ -41,7 +51,7 @@ export function fakeAudio(samples = new Float32Array([0, 0, 0.5, 0.5, 0, 0]), sa
       const s = {
         buffer: null as unknown,
         onended: null as null | (() => void),
-        connect: () => {},
+        connect: (n: unknown) => n,
         start: (start: number, offset: number, dur: number) => {
           log.played.push({ start, offset, dur })
           queueMicrotask(() => s.onended?.())

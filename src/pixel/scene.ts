@@ -27,23 +27,32 @@ const HILLS: [number, number, number, number, string, string][] = [
   [0.86, 2, 5, 2, '#8C5A2B', '#7A4D24'],
 ]
 
-export function drawSprite(g: PixelCanvas, rows: Grid, ox: number, oy: number): void {
+export function drawSprite(
+  g: PixelCanvas,
+  rows: Grid,
+  ox: number,
+  oy: number,
+  palette: Readonly<Record<string, string>> = SCENE_PALETTE,
+): void {
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       const c = row[x]
       if (c !== '.') {
-        g.fillStyle = SCENE_PALETTE[c]
+        g.fillStyle = palette[c]
         g.fillRect(ox + x, oy + y, 1, 1)
       }
     }
   })
 }
 
+/** The «Алтын үй» reward: the same киіз үй, in gold. */
+const GOLD_PALETTE = { ...SCENE_PALETTE, w: '#F6CF5B', r: '#C9831F', o: '#FFF3DA' }
+
 /**
  * Pixel steppe: banded sky, sun with a dithered halo, drifting clouds, Алатау peaks,
  * three golden hill layers and a киіз үй. `t` is the animation tick (clouds move with it).
  */
-export function drawScene(g: PixelCanvas, W: number, H: number, t: number): void {
+export function drawScene(g: PixelCanvas, W: number, H: number, t: number, goldYurt = false): void {
   const bh = Math.ceil((H * 0.6) / SKY.length)
   SKY.forEach((c, i) => {
     g.fillStyle = c
@@ -95,7 +104,7 @@ export function drawScene(g: PixelCanvas, W: number, H: number, t: number): void
     }
     if (li === 1) {
       const yx = Math.round(W * 0.74)
-      drawSprite(g, YURT, yx - 5, hill(yx, b, a, f, p) - 7)
+      drawSprite(g, YURT, yx - 5, hill(yx, b, a, f, p) - 7, goldYurt ? GOLD_PALETTE : SCENE_PALETTE)
     }
   })
 }

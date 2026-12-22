@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ClipPlayer, clipPath, trimSilence, voiceLabel } from './clips'
 import { fakeAudio, fakeFetch, fakeSynth } from './fakes'
-import { SFX, playSfx } from './sfx'
+import { SFX, playSfx, scaleNote, setSfxSettings, type Note } from './sfx'
 import { Speaker } from './speaker'
 import { chooseVoice, forVoice, modeOf, rankVoices, speechEstimateMs } from './voice'
 
@@ -69,6 +69,24 @@ describe('clips', () => {
     expect(log.played[0]).toEqual({ start: 0, offset: 0, dur: 0.1 })
   })
 
+  it('does not start a slow clip over a newer one', async () => {
+    const { ctx, log } = fakeAudio()
+    let release = () => {}
+    const slow = new Promise<void>((r) => (release = r))
+    const p = new ClipPlayer(
+      () => ctx,
+      async (url) => {
+        if (url === 'slow.mp3') await slow
+        return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }
+      },
+    )
+    const first = p.play('slow.mp3')
+    await p.play('fast.mp3')
+    release()
+    await first
+    expect(log.played).toHaveLength(1)
+  })
+
   it('reports a missing clip instead of throwing', async () => {
     const { ctx } = fakeAudio()
     const p = new ClipPlayer(() => ctx, fakeFetch().fn)
@@ -79,13 +97,37 @@ describe('clips', () => {
 })
 
 describe('sound effects', () => {
-  it('plays the notes of each effect as square waves', () => {
+  it('uses only soft waves, never the square beeps', () => {
+    for (const make of Object.values(SFX) as ((step?: number) => Note[])[])
+      for (const n of make(0)) {
+        expect(['sine', 'triangle', 'noise']).toContain(n.type)
+        expect(n.vol).toBeLessThanOrEqual(0.16)
+      }
+  })
+
+  it('climbs one note for each letter in place', () => {
+    expect(scaleNote(5)).toBeCloseTo(scaleNote(0) * 2)
+    for (let i = 0; i < 9; i++) expect(scaleNote(i + 1)).toBeGreaterThan(scaleNote(i))
     const { ctx, log } = fakeAudio()
-    playSfx('win', ctx)
-    expect(log.tones).toHaveLength(SFX.win.length)
-    expect(log.tones[0]).toEqual({ type: 'square', from: 523, to: 523, at: 1 })
-    expect(log.tones[5].at).toBeCloseTo(1.4)
-    expect(() => playSfx('pick', null)).not.toThrow()
+    playSfx('snap', 0, ctx)
+    playSfx('snap', 1, ctx)
+    expect(log.tones.filter((_, i) => i % 2 === 0).map((t) => t.from)).toEqual([scaleNote(0), scaleNote(1)])
+  })
+
+  it('plays wind as filtered noise and survives a device without audio', () => {
+    const { ctx, log } = fakeAudio()
+    playSfx('wind', 0, ctx)
+    expect(log.played).toHaveLength(1)
+    expect(log.tones).toHaveLength(0)
+    expect(() => playSfx('pick', 0, null)).not.toThrow()
+  })
+
+  it('stays silent when a parent turned effects off', () => {
+    const { ctx, log } = fakeAudio()
+    setSfxSettings(false)
+    playSfx('win', 0, ctx)
+    setSfxSettings(true)
+    expect(log.tones).toHaveLength(0)
   })
 })
 

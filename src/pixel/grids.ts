@@ -22,3 +22,24 @@ export const SCENE_PALETTE: Readonly<Record<string, string>> = data.scenePalette
  * under the outline (in Press Start 2P the tail is one pixel and the title's outline hid it).
  */
 export const TITLE_FONT: Readonly<Record<string, Grid>> = data.titleFont
+
+/** Қаңбақ (tumbleweed), 12×12: dark twigs and the light ones between them. */
+export const QANBAQ: Grid = [
+  '...######...',
+  '.##.#..#.##.',
+  '.#.#.##.#.#.',
+  '#.#.#..#.#.#',
+  '##.#.##.#.##',
+  '#.#.#..#.#.#',
+  '#.#..##..#.#',
+  '##.##..##.##',
+  '#.#..##..#.#',
+  '.#.##..##.#.',
+  '.##..##..##.',
+  '...######...',
+]
+export const QANBAQ_TWIGS: Grid = QANBAQ.map((row, y) =>
+  [...row]
+    .map((c, x) => (c === '.' && (x + y) % 2 === 0 && Math.hypot(x - 5.5, y - 5.5) < 5 ? '#' : '.'))
+    .join(''),
+)

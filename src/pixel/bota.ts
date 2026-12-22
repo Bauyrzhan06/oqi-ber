@@ -1,6 +1,6 @@
 import { crisp } from './crisp'
 
-const BOTA_BASE_INNER = `
+const BODY = `
   <rect x="34" y="76" width="8" height="30" rx="4" fill="#B87A42"/><rect x="46" y="78" width="8" height="28" rx="4" fill="#E0A766"/>
   <rect x="68" y="78" width="8" height="28" rx="4" fill="#B87A42"/><rect x="80" y="76" width="8" height="30" rx="4" fill="#E0A766"/>
   <path d="M27 70 q-9 5 -6 16" stroke="#B87A42" stroke-width="5" fill="none" stroke-linecap="round"/>
@@ -8,15 +8,38 @@ const BOTA_BASE_INNER = `
   <rect x="38" y="56" width="34" height="15" fill="#B5371F"/>
   <polyline points="40,67 45,61 50,67 55,61 60,67 65,61 70,67" fill="none" stroke="#E9A23B" stroke-width="3"/>
   <path d="M80 72 C 90 62, 87 46, 93 34 L 105 37 C 100 50, 101 63, 90 78 Z" fill="#E0A766"/>
-  <ellipse cx="97" cy="20" rx="4" ry="6" fill="#B87A42" transform="rotate(-15 97 20)"/>
   <ellipse cx="104" cy="30" rx="14" ry="11" fill="#E0A766"/><ellipse cx="114" cy="33" rx="7" ry="6.5" fill="#E0A766"/>
-  <rect x="101" y="24" width="6" height="6" fill="#3B1D0E"/><rect x="102" y="25" width="2" height="2" fill="#fff"/>
-  <rect x="106" y="33" width="5" height="4" fill="#F58A7A"/>
-  <path d="M110 38 h8" stroke="#3B1D0E" stroke-width="2.5"/>`
+  <rect x="106" y="33" width="5" height="4" fill="#F58A7A"/>`
 
-/** Бота the baby camel, drawn as a vector and pixelated when shown (130×112). */
-export const BOTA_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 112">${BOTA_BASE_INNER}
-</svg>`
+/** What Бота's face is doing. Few enough combinations to draw each one once and keep it. */
+export interface BotaPose {
+  /** Where the pupils point: -1 left/up, 0 ahead, 1 right/down. */
+  lookX: -1 | 0 | 1
+  lookY: -1 | 0 | 1
+  eyes: 'open' | 'closed' | 'laugh'
+  mouth: 'calm' | 'smile' | 'open'
+  /** Ear pricked up. */
+  ear: boolean
+}
+
+export const CALM: BotaPose = { lookX: 0, lookY: 0, eyes: 'open', mouth: 'smile', ear: false }
+
+function face(p: BotaPose): string {
+  const ear = `<ellipse cx="96" cy="20" rx="4" ry="6.5" fill="#B87A42" transform="rotate(${p.ear ? 14 : -20} 97 24)"/>`
+  const eyes = {
+    open:
+      '<ellipse cx="104" cy="26.5" rx="6" ry="6" fill="#fff"/>' +
+      `<circle cx="${104 + p.lookX * 2.6}" cy="${26.5 + p.lookY * 2.4}" r="3.4" fill="#3B1D0E"/>`,
+    closed: '<path d="M98 28 h12" stroke="#3B1D0E" stroke-width="2.6"/>',
+    laugh: '<path d="M98 29 L104 23 L110 29" stroke="#3B1D0E" stroke-width="2.8" fill="none"/>',
+  }[p.eyes]
+  const mouth = {
+    calm: '<path d="M110 38 h8" stroke="#3B1D0E" stroke-width="2.4"/>',
+    smile: '<path d="M109 37 q5 4 10 -1" stroke="#3B1D0E" stroke-width="2.4" fill="none"/>',
+    open: '<path d="M108 36 h11 q-1 8 -6 8 q-5 0 -5 -8 Z" fill="#7E2312"/>',
+  }[p.mouth]
+  return ear + eyes + mouth
+}
 
 const ACCESSORY_LAYERS: Record<string, string> = {
   shapan: `<rect x="34" y="54" width="42" height="22" rx="4" fill="#1E8C93" stroke="#3B1D0E" stroke-width="2"/><polyline points="38,68 44,60 50,68 56,60 62,68 68,60 72,68" fill="none" stroke="#E9A23B" stroke-width="3"/>`,
@@ -28,34 +51,40 @@ const ACCESSORY_LAYERS: Record<string, string> = {
   star: `<polygon points="22,20 25,27 32,27 26,31 28,38 22,34 16,38 18,31 12,27 19,27" fill="#E9A23B" stroke="#3B1D0E" stroke-width="1.5"/>`,
 }
 
-export function botaSvg(accessories: readonly string[] = []): string {
-  if (!accessories.length) return BOTA_SVG
+/** Бота the baby camel, drawn as a vector and pixelated when shown (130×112). */
+export function botaSvg(accessories: readonly string[] = [], pose: BotaPose = CALM): string {
   const extra = accessories.map((id) => ACCESSORY_LAYERS[id] ?? '').join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 112">${BOTA_BASE_INNER}${extra}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="130" height="112" viewBox="0 0 130 112">${BODY}${face(pose)}${extra}</svg>`
 }
 
-export const BOTA_ASPECT = 112 / 130
+const BOTA_ASPECT = 112 / 130
+const frames = new Map<string, Promise<HTMLCanvasElement | null>>()
 
-/** Draws Бота into a canvas `width` pixels wide, pixelated, with optional equipped accessories. */
-export function drawBota(
-  canvas: HTMLCanvasElement,
+/** Бота pixelated at `width` pixels, drawn once for each look, face and outfit. */
+export function botaFrame(
   width: number,
   accessories: readonly string[] = [],
-): Promise<void> {
-  return new Promise((resolve) => {
+  pose: BotaPose = CALM,
+): Promise<HTMLCanvasElement | null> {
+  const svg = botaSvg(accessories, pose)
+  const key = width + svg
+  const hit = frames.get(key)
+  if (hit) return hit
+  const made = new Promise<HTMLCanvasElement | null>((resolve) => {
     const img = new Image()
     img.onload = () => {
-      const h = Math.round(width * BOTA_ASPECT)
+      const canvas = document.createElement('canvas')
       canvas.width = width
-      canvas.height = h
+      canvas.height = Math.round(width * BOTA_ASPECT)
       const g = canvas.getContext('2d')
-      if (g) {
-        g.drawImage(img, 0, 0, width, h)
-        crisp(g, width, h)
-      }
-      resolve()
+      if (!g) return resolve(null)
+      g.drawImage(img, 0, 0, canvas.width, canvas.height)
+      crisp(g, canvas.width, canvas.height)
+      resolve(canvas)
     }
-    img.onerror = () => resolve()
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(botaSvg(accessories))
+    img.onerror = () => resolve(null)
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
   })
+  frames.set(key, made)
+  return made
 }
