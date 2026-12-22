@@ -25,6 +25,10 @@ export interface ScatterArea {
 /** Free space between the stage edge and the letters, and between letters and the word. */
 const EDGE = 8
 const ROOM = 10
+/** Empty places on the harder levels have a dashed frame, which makes every letter box this much taller. */
+const FRAME = 6
+/** Eyes of the tallest letters (й, б) stick out this much above their box, in letter sizes. */
+const EYES = 0.14
 
 /**
  * Where the letters settle after the wind: a jittered grid of cells above and below the word,
@@ -50,7 +54,7 @@ function gridCells(a: ScatterArea, gap: number, rng: Rng): Point[] {
   const { width: W, height: H, slotsTop, slotsBottom, tileW, tileH } = a
   const cells: Point[] = []
   for (const [y0, y1] of [
-    [EDGE, slotsTop - tileH - ROOM],
+    [EDGE + (tileH / LETTER_LINE) * EYES, slotsTop - tileH - ROOM],
     [slotsBottom + ROOM, H - tileH - EDGE],
   ]) {
     if (y1 < y0) continue
@@ -150,7 +154,8 @@ export const LETTER_LINE = 1.1
  * room for a row of letters above it and another below, also on a phone held sideways.
  */
 export function letterSize(stageH: number, rowWidthAt: (size: number) => number, stageW: number): number {
-  const threeRows = (stageH - 2 * (EDGE + ROOM) - 4) / (3 * LETTER_LINE)
+  // The word stands in the middle, so whatever the row above needs is taken from both halves.
+  const threeRows = (stageH - 2 * (EDGE + ROOM) - 3 * FRAME - 4) / (3 * LETTER_LINE + 2 * EYES)
   let f = Math.floor(Math.min(150, stageH / 4.2, threeRows))
   const w = rowWidthAt(f)
   if (w > stageW - 28) f = Math.floor((f * (stageW - 28)) / w)

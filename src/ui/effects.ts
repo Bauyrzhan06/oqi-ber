@@ -1,5 +1,5 @@
 import type { Fx } from '../content'
-import { GUST_MS } from '../game/wind'
+import { RUN_MS } from '../game/wind'
 import { pixelEmoji } from '../pixel/emoji'
 import { QANBAQ_URL } from '../pixel/svg'
 
@@ -94,14 +94,14 @@ export function dust(stage: HTMLElement, x: number, y: number): void {
   }
 }
 
-/** The steppe wind crossing the stage left to right: streaks, blades of grass and a rolling қаңбақ. */
+/** The steppe wind that follows running Бота across the stage: streaks, blades of grass and a rolling қаңбақ. */
 export function windGust(stage: HTMLElement): () => void {
   if (reducedMotion()) return () => {}
   const box = document.createElement('div')
   box.className = 'gust'
   box.setAttribute('aria-hidden', 'true')
   box.style.setProperty('--w', stage.clientWidth + 'px')
-  box.style.setProperty('--ms', GUST_MS + 'ms')
+  box.style.setProperty('--ms', RUN_MS + 'ms')
   for (let i = 0; i < 14; i++) {
     const s = document.createElement('i')
     s.className = i % 3 === 2 ? 'blade' : 'streak'
@@ -113,7 +113,7 @@ export function windGust(stage: HTMLElement): () => void {
   ball.innerHTML = `<img class="pixelated" alt="" src="${QANBAQ_URL}">`
   box.appendChild(ball)
   stage.appendChild(box)
-  const timer = setTimeout(() => box.remove(), GUST_MS + 700)
+  const timer = setTimeout(() => box.remove(), RUN_MS + 700)
   return () => {
     clearTimeout(timer)
     box.remove()

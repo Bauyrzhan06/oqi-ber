@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { playSfx } from '../audio/sfx'
+import { glance } from '../game/look'
 import { CALM, botaFrame, type BotaPose } from '../pixel/bota'
 import { reducedMotion } from './effects'
 
@@ -20,9 +21,9 @@ const WIDTH = 64
 /** Lets the stages point Бота's eyes without re-rendering React while a child drags. */
 export interface BotaHandle {
   look: (at: { x: number; y: number } | null) => void
+  /** While she runs across the stage she is not in her corner. */
+  away: (on: boolean) => void
 }
-
-const sign = (v: number, dead: number): -1 | 0 | 1 => (v > dead ? 1 : v < -dead ? -1 : 0)
 
 /**
  * Бота, pixelated and alive: blinks, twitches an ear, watches the letter being dragged,
@@ -107,14 +108,13 @@ export function Bota({
     }
     if (handleRef)
       handleRef.current = {
+        away: (on) => el.classList.toggle('away', on),
         look(at) {
           let next: typeof eyes = { lookX: 0, lookY: 0 }
           if (at) {
             const r = el.getBoundingClientRect()
-            next = {
-              lookX: sign(at.x - (r.left + r.width * 0.8), 30),
-              lookY: sign(at.y - (r.top + r.height * 0.25), 30),
-            }
+            const to = glance(at.x - (r.left + r.width * 0.8), at.y - (r.top + r.height * 0.25), 30)
+            next = { lookX: to.x, lookY: to.y }
           }
           if (next.lookX === eyes.lookX && next.lookY === eyes.lookY) return
           eyes = next

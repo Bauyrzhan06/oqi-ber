@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { snapAlpha } from './crisp'
 import { CLOUD, LOGO, ORNAMENT, SCENE_PALETTE, STAR, TITLE_FONT, YURT } from './grids'
+import { CALM, botaSvg } from './bota'
 import { drawScene, drawSprite, sceneSize, type PixelCanvas } from './scene'
 import { STAR_URL, gridRects, logoSvg, titleSvg } from './svg'
 
@@ -86,6 +87,14 @@ describe('scene', () => {
     drawSprite(g, YURT, 1, 1)
     expect(g.px[0][0]).toBeNull()
     expect(g.px[1 + 4][1]).toBe(SCENE_PALETTE.r)
+  })
+})
+
+describe('Бота', () => {
+  it('has two different strides and all four legs in each', () => {
+    const svgs = (['stand', 'a', 'b'] as const).map((gait) => botaSvg([], { ...CALM, gait }))
+    expect(new Set(svgs).size).toBe(3)
+    for (const s of svgs) expect(s.match(/width="8" height="(28|30)"/g)).toHaveLength(4)
   })
 })
 

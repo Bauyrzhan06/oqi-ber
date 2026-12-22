@@ -480,6 +480,7 @@ button.px:active {
   transform: translate(-50%, -50%);
 }
 .tile span {
+  position: relative;
   display: block;
   transform-origin: 50% 90%;
 }
@@ -496,8 +497,52 @@ button.px:active {
   animation: wiggle 0.9s ease-in-out infinite;
 }
 .tile.idle:not(.jelly):not(.land):not(.hint) span {
-  animation: breathe 2.4s ease-in-out infinite;
+  animation: lively 4.6s ease-in-out infinite;
   animation-delay: var(--dl, 0s);
+}
+.tile.drag:not(.jelly) span {
+  animation: squirm 0.32s ease-in-out infinite;
+}
+/* Living eyes (ui/Eyes.tsx). --eye: where the ink of this letter starts, in em (ui/glyphs.ts), so the
+   eyes sit above the letter with its outline and never cover any part of it. */
+.eyes {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+.tile .eyes {
+  left: 50%;
+  top: calc(var(--eye, 0.35) * 1em - 0.055em);
+  width: 0.46em;
+  transform: translate(-50%, -100%);
+}
+.word-tile .eyes {
+  left: 50%;
+  top: -0.5em;
+  width: 1.4em;
+  transform: translateX(-50%);
+}
+.e-open {
+  transform: translate(calc(var(--ex, 0) * 1.5px), calc(var(--ey, 0) * 1.5px));
+}
+.e-shut {
+  opacity: 0;
+  animation: blink 4.1s linear infinite;
+  animation-delay: calc(var(--dl, 0s) * 2.3);
+}
+.e-joy,
+.e-wow {
+  display: none;
+}
+:is(.joy, .proud, .wow) :is(.e-open, .e-shut) {
+  display: none;
+}
+:is(.joy, .proud) .e-joy,
+.wow .e-wow {
+  display: inline;
+}
+.wow .e-joy {
+  display: none;
 }
 .built .slot {
   visibility: hidden;
@@ -709,6 +754,13 @@ button.px:active {
 }
 .word-tile.used {
   visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
+}
+.word-tile.drag:not(.jelly) span {
+  animation: squirm 0.36s ease-in-out infinite;
 }
 
 /* story */
@@ -750,7 +802,36 @@ button.px:active {
   background: rgba(255, 243, 218, 0.8);
 }
 
-/* the steppe wind that opens every word */
+/* Бота gallops through every new word and knocks its letters off */
+.runner {
+  position: absolute;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+  will-change: transform;
+}
+.runner canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.puff {
+  position: absolute;
+  z-index: 4;
+  width: 14px;
+  height: 14px;
+  background: var(--color-sand);
+  box-shadow:
+    9px 4px 0 -2px #d6a955,
+    -8px 5px 0 -3px #fff3da;
+  pointer-events: none;
+  animation: puff 0.5s steps(6) forwards;
+}
+.bota.away {
+  visibility: hidden;
+}
+
+/* and the steppe wind follows her */
 .gust {
   position: absolute;
   inset: 0;
@@ -974,11 +1055,6 @@ dialog::backdrop {
     transform: rotate(9deg);
   }
 }
-@keyframes breathe {
-  50% {
-    transform: translateY(-5%) scale(1.03, 0.98);
-  }
-}
 @keyframes jelly {
   0% {
     transform: scale(1, 1);
@@ -1087,6 +1163,51 @@ dialog::backdrop {
   to {
     transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)));
     opacity: 0;
+  }
+}
+@keyframes puff {
+  to {
+    transform: translate(-22px, -16px) scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes blink {
+  0%,
+  96% {
+    opacity: 0;
+  }
+  96.1%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes squirm {
+  25% {
+    transform: rotate(-4deg) scale(1.03, 0.97);
+  }
+  75% {
+    transform: rotate(4deg) scale(0.97, 1.03);
+  }
+}
+/* breathes twice, then a cheerful little hop */
+@keyframes lively {
+  0%,
+  50%,
+  76%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(-4%) scale(1.03, 0.98);
+  }
+  80% {
+    transform: scale(1.08, 0.9);
+  }
+  87% {
+    transform: translateY(-17%) scale(0.95, 1.06);
+  }
+  94% {
+    transform: scale(1.06, 0.94);
   }
 }
 @keyframes gust {
@@ -1486,7 +1607,7 @@ dialog::backdrop {
     font-size: 1.3rem;
   }
   .sent-wrap {
-    gap: 14px;
+    gap: 20px;
     padding: 8px;
   }
   .sent-pic {

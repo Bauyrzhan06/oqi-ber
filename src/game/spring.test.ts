@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from '../lib/random'
 import { SPRINGS, advance, aim, bodyTransform, createBody, settle, stretch } from './spring'
-import { GUST_MS, blow, gustReaches } from './wind'
+import { inkTop } from '../ui/glyphs'
+import { glance } from './look'
+import { INTRO_MS, RUN_MS, knock, runnerAt, runnerReaches } from './wind'
 
 function run(b: ReturnType<typeof createBody>, seconds: number, dt = 1 / 60) {
   for (let t = 0; t < seconds; t += dt) advance(b, dt)
@@ -60,22 +62,50 @@ describe('springs', () => {
   })
 })
 
-describe('steppe wind', () => {
-  it('reaches letters left to right within the gust', () => {
-    expect(gustReaches(0, 400)).toBe(0)
-    expect(gustReaches(200, 400)).toBe(GUST_MS / 2)
-    expect(gustReaches(900, 400)).toBe(GUST_MS)
+describe('Бота running through the word', () => {
+  it('knocks letters off left to right, exactly as her chest passes them', () => {
+    for (const width of [288, 390, 1000]) {
+      const w = 110
+      let last = -1
+      for (const x of [20, width / 3, width / 2, width - 30]) {
+        const t = runnerReaches(x, width, w)
+        expect(t).toBeGreaterThan(last)
+        last = t
+        expect(Math.abs(runnerAt(t, width, w) + w * 0.8 - x)).toBeLessThan(2)
+      }
+    }
   })
 
-  it('throws every letter along the wind and upwards, then lets it settle', () => {
+  it('starts and ends outside the stage, and leaves time for the letters to fly', () => {
+    expect(runnerAt(0, 390, 110)).toBe(-110)
+    expect(runnerAt(RUN_MS, 390, 110)).toBeGreaterThan(390)
+    expect(INTRO_MS).toBeGreaterThanOrEqual(1100)
+    expect(INTRO_MS).toBeLessThanOrEqual(1400)
+  })
+
+  it('throws every letter forward and up, then it settles', () => {
     for (let seed = 1; seed < 20; seed++) {
       const b = createBody(100, 200)
       aim(b, 60, 40, SPRINGS.drift)
-      blow(b, seeded(seed))
+      knock(b, seeded(seed))
       expect(b.vx).toBeGreaterThan(0)
       expect(b.vy).toBeLessThan(0)
       run(b, 4)
       expect(settle(b)).toBe(true)
     }
+  })
+})
+
+describe('eyes', () => {
+  it('turn towards things and look ahead when they are close', () => {
+    expect(glance(80, -90, 20)).toEqual({ x: 1, y: -1 })
+    expect(glance(5, -5, 20)).toEqual({ x: 0, y: 0 })
+  })
+
+  it('know where the ink of a tall and a low letter starts', () => {
+    // Nunito at 100 px: line box 110 px, baseline 87.9 px below its top.
+    const m = { fontBoundingBoxAscent: 101.1, fontBoundingBoxDescent: 35.3 }
+    expect(inkTop({ ...m, actualBoundingBoxAscent: 48.4 }, 100)).toBeCloseTo(0.395)
+    expect(inkTop({ ...m, actualBoundingBoxAscent: 73 }, 100)).toBeCloseTo(0.149)
   })
 })

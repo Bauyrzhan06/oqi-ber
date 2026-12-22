@@ -26,6 +26,8 @@ export interface StageControls {
   bota: (mood: BotaMood) => void
   /** Бота watches this point of the screen; null lets the eyes wander again. */
   look: (at: { x: number; y: number } | null) => void
+  /** Hides Бота from her corner while she runs across the stage. */
+  botaAway: (on: boolean) => void
   /** Shows the ochre button in the corner; null hides it. */
   setNext: (next: { label: string; action: () => void } | null) => void
   /** The stage registers what the speaker button should read. */

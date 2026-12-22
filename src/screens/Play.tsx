@@ -36,6 +36,7 @@ export function Play({ index, onHome, onNext }: { index: number; onHome: () => v
       say: setBubble,
       bota: (m) => setMood((s) => ({ mood: m, key: s.key + 1 })),
       look: (at) => bota.current?.look(at),
+      botaAway: (on) => bota.current?.away(on),
       setNext,
       onListen: (read) => {
         listen.current = read
@@ -87,6 +88,7 @@ export function Play({ index, onHome, onNext }: { index: number; onHome: () => v
             word={word}
             difficulty={profile.difficulty}
             readMode={profile.readMode}
+            accessories={profile.accessories}
             controls={controls}
             onMistake={onMistake}
             onDone={builtDone}
